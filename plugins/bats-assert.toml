@@ -1,7 +1,3 @@
-# DISABLED: moved out of plugins/ so it is not published or smoke-tested.
-# proto 0.65+ fails the install because this library archive has no executable.
-# Tracking: https://github.com/tomdavidson/proto/issues/12
-#
 # A TOML plugin for bats-assert:
 # https://moonrepo.dev/docs/proto/plugins#toml-plugin
 # https://github.com/bats-core/bats-assert
@@ -27,6 +23,12 @@ download-file = "v{version}.tar.gz"
 
 [install]
 download-url = "https://github.com/bats-core/bats-assert/archive/refs/tags/{download_file}"
+
+# proto requires the primary executable to exist after unpacking. This library has
+# none, so point the primary at its loader script and skip the bin and shim.
+[install.exes.bats-assert]
+exe-path = "load.bash"
+primary = true
 no-bin = true
 no-shim = true
 
