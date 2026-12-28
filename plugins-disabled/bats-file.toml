@@ -1,3 +1,7 @@
+# DISABLED: moved out of plugins/ so it is not published or smoke-tested.
+# proto 0.65+ fails the install because this library archive has no executable.
+# Tracking: https://github.com/tomdavidson/proto/issues/12
+#
 # A TOML plugin for bats-file:
 # https://moonrepo.dev/docs/proto/plugins#toml-plugin
 # https://github.com/bats-core/bats-file
