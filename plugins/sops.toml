@@ -1,21 +1,26 @@
-# A TOML plugin for proto:
+# A TOML plugin for SOPS:
 # https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://github.com/getsops/sops
 
-name = "sops"
+name = "SOPS"
 type = "cli"
-description = "Encrypted file editor for secrets management"
+description = "Editor for encrypted YAML, JSON, ENV, INI and binary secrets files."
 
 [platform.linux]
 download-file = "sops-v{version}.linux.{arch}"
+checksum-file = "sops-v{version}.checksums.txt"
 
 [platform.macos]
 download-file = "sops-v{version}.darwin.{arch}"
+checksum-file = "sops-v{version}.checksums.txt"
 
 [platform.windows]
-download-file = "sops-v{version}.exe"
+download-file = "sops-v{version}.{arch}.exe"
+checksum-file = "sops-v{version}.checksums.txt"
 
 [install]
-download-url = "https://github.com/mozilla/sops/releases/download/v{version}/{download_file}"
+download-url = "https://github.com/getsops/sops/releases/download/v{version}/{download_file}"
+checksum-url = "https://github.com/getsops/sops/releases/download/v{version}/{checksum_file}"
 unpack = false
 
 [install.arch]
@@ -23,4 +28,4 @@ aarch64 = "arm64"
 x86_64 = "amd64"
 
 [resolve]
-git-url = "https://github.com/mozilla/sops"
+git-url = "https://github.com/getsops/sops"
