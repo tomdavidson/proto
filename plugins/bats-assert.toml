@@ -3,7 +3,8 @@
 # https://github.com/bats-core/bats-assert
 #
 # bats-assert is a shell library sourced by bats tests — it has no executable binary.
-# proto manages its version and install location; bats loads it via BATS_LIB_PATH.
+# proto manages its version and install location. Load it in a test by path:
+#   load "$(proto bin bats-assert)"
 
 name = "Bats Assert"
 type = "cli"

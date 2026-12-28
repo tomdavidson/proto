@@ -1,3 +1,13 @@
+# A TOML plugin for bats:
+# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://github.com/bats-core/bats-core
+#
+# The helper libraries are separate plugins: bats-support, bats-assert, bats-file.
+# Load them in a test by path, for example: load "$(proto bin bats-support)"
+# This plugin does not set BATS_LIB_PATH. proto passes shim env vars through
+# unexpanded and installs each library under a versioned directory, so a static
+# value cannot point at them, and setting one would override the caller's.
+
 name = "Bats"
 type = "cli"
 description = "Bats (Bash Automated Testing System) is a TAP-compliant testing framework for Bash"
@@ -20,7 +30,6 @@ download-url = "https://github.com/bats-core/bats-core/archive/refs/tags/{downlo
 [install.exes.bats]
 exe-path = "bin/bats"
 primary = true
-shim-env-vars = { BATS_LIB_PATH = "${PROTO_HOME}/tools/bats-support/latest:${PROTO_HOME}/tools/bats-assert/latest:${PROTO_HOME}/tools/bats-file/latest" }
 
 [resolve]
 git-url = "https://github.com/bats-core/bats-core"
