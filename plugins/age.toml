@@ -1,0 +1,52 @@
+# A TOML plugin for age:
+# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://github.com/FiloSottile/age
+
+name = "age"
+type = "cli"
+description = "Simple, modern file encryption tool with small explicit keys."
+
+[platform.linux]
+download-file = "age-v{version}-linux-{arch}.tar.gz"
+archive-prefix = "age"
+
+[platform.macos]
+download-file = "age-v{version}-darwin-{arch}.tar.gz"
+archive-prefix = "age"
+
+[platform.windows]
+download-file = "age-v{version}-windows-{arch}.zip"
+archive-prefix = "age"
+
+[install]
+download-url = "https://github.com/FiloSottile/age/releases/download/v{version}/{download_file}"
+
+[install.arch]
+aarch64 = "arm64"
+x86_64 = "amd64"
+arm = "arm"
+
+[install.exes.age]
+exe-path = "age"
+primary = true
+
+[install.exes.age-keygen]
+exe-path = "age-keygen"
+
+[install.exes.age-inspect]
+exe-path = "age-inspect"
+
+[install.exes.age-plugin-batchpass]
+exe-path = "age-plugin-batchpass"
+
+[install.exes.age-plugin-pq]
+exe-path = "age-plugin-pq"
+
+[install.exes.age-plugin-tag]
+exe-path = "age-plugin-tag"
+
+[install.exes.age-plugin-tagpq]
+exe-path = "age-plugin-tagpq"
+
+[resolve]
+git-url = "https://github.com/FiloSottile/age"

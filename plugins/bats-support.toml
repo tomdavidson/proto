@@ -3,7 +3,8 @@
 # https://github.com/bats-core/bats-support
 #
 # bats-support is a shell library sourced by bats tests — it has no executable binary.
-# proto manages its version and install location; bats loads it via BATS_LIB_PATH.
+# proto manages its version and install location. Load it in a test by path:
+#   load "$(proto bin bats-support)"
 
 name = "Bats Support"
 type = "cli"
@@ -23,6 +24,12 @@ download-file = "v{version}.tar.gz"
 
 [install]
 download-url = "https://github.com/bats-core/bats-support/archive/refs/tags/{download_file}"
+
+# proto requires the primary executable to exist after unpacking. This library has
+# none, so point the primary at its loader script and skip the bin and shim.
+[install.exes.bats-support]
+exe-path = "load.bash"
+primary = true
 no-bin = true
 no-shim = true
 

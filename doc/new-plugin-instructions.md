@@ -136,16 +136,22 @@ arm = "<arch string used in asset names>" # omit if tool does not ship arm32
 
 Only include arch entries for architectures the tool actually ships.
 
-For library/script tools with no executable, add to `[install]`:
+For library/script tools with no executable, declare the primary explicitly and point it at a file the archive ships (for a bats library, `load.bash`):
 
 ```toml
 [install]
 download-url = "..."
+
+[install.exes.<id>]
+exe-path = "load.bash"
+primary = true
 no-bin = true
 no-shim = true
 ```
 
-> **`no-bin` and `no-shim` must be under `[install]`, not at the root.** The root `Schema` struct has no such fields — placing them at the root is silently ignored, proto still attempts symlinks, and you get linker warnings on every install.
+> **Do not rely on `[install]`-level `no-bin` / `no-shim` alone.** proto 0.65+ fails an install when the primary executable does not exist after unpacking, and without an explicit primary it looks for a file named `<id>`. Root-level `no-bin` / `no-shim` are silently ignored.
+
+`proto bin <id>` then returns the path to that file, so consumers can load the library by path, for example `load "$(proto bin bats-support)"`.
 
 ### `[detect]` block (optional)
 
@@ -166,7 +172,7 @@ Before committing, verify:
 - [ ] `[install.arch]` values match the exact strings in release asset filenames
 - [ ] `exe-path` is set only for **archive** plugins where the binary is not at the root or not named `<id>`. **Never set `exe-path` for bare binaries** — proto renames the downloaded file to the tool name automatically; an `exe-path` override points to the pre-rename filename which no longer exists.
 - [ ] Bare binary downloads use `unpack = false` in `[install]`, not `no-unpack = true` (which is silently ignored)
-- [ ] Library/script plugins with no executable have `no-bin = true` and `no-shim = true` under `[install]`, not at the root (root placement is silently ignored)
+- [ ] Library/script plugins with no executable declare `[install.exes.<id>]` with `primary = true`, an `exe-path` to a file the archive ships, `no-bin = true` and `no-shim = true`
 - [ ] `checksum-url` is present only if a checksums file is actually published
 - [ ] `git-tag-pattern` is set if tags are not standard `v1.2.3` / `1.2.3`
 - [ ] Comment header present
@@ -222,7 +228,7 @@ unpack = false
 
 ### No binary (library/script archive)
 
-`bats-assert` style — source archive from `archive/refs/tags/v{version}.tar.gz`. Use `archive-prefix` to normalize the extracted directory name. Set `no-bin = true` and `no-shim = true` under `[install]` (not at the root — root placement is silently ignored and causes linker warnings).
+`bats-assert` style: source archive from `archive/refs/tags/v{version}.tar.gz`. Use `archive-prefix` to normalize the extracted directory name. proto requires the primary executable to exist after unpacking, so point the primary at a file the archive ships and skip the bin and shim.
 
 ```toml
 [platform.linux]
@@ -231,6 +237,10 @@ download-file = "v{version}.tar.gz"
 
 [install]
 download-url = "https://github.com/<owner>/<repo>/archive/refs/tags/{download_file}"
+
+[install.exes.<id>]
+exe-path = "load.bash"
+primary = true
 no-bin = true
 no-shim = true
 ```
