@@ -18,15 +18,16 @@ git_url = "https://github.com/getsops/sops"
 [install]
 download_url = "https://github.com/getsops/sops/releases/download/v{version}/{download_name}"
 
+# proto's own names for {arch} are x86_64 and aarch64, so both are mapped.
 [platform.linux]
 download_name = "sops-v{version}.linux.{arch}"
 archs = ["x64", "arm64"]
-arch = { x64 = "amd64" }
+arch = { x64 = "amd64", arm64 = "arm64" }
 
 [platform.macos]
 download_name = "sops-v{version}.darwin.{arch}"
 archs = ["x64", "arm64"]
-arch = { x64 = "amd64" }
+arch = { x64 = "amd64", arm64 = "arm64" }
 
 [platform.windows]
 download_name = "sops-v{version}.exe"
@@ -46,4 +47,4 @@ range = ">=3.10.0"
 [overrides.platform.windows]
 download_name = "sops-v{version}.{arch}.exe"
 archs = ["x64", "arm64"]
-arch = { x64 = "amd64" }
+arch = { x64 = "amd64", arm64 = "arm64" }
