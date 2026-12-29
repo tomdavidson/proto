@@ -39,6 +39,9 @@ jobs:
         with:
           auto-install: true
 
+      - name: Unit specs
+        run: bun test
+
       - name: Resolve test targets
         id: targets
         shell: bash
