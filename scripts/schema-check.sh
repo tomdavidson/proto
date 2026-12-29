@@ -40,7 +40,7 @@ files=()
 companions=()
 while IFS= read -r id; do
   [ -z "$id" ] && continue
-  for ext in toml yaml yml; do
+  for ext in toml json yaml yml; do
     [ -f "plugins/$id.$ext" ] && files+=("plugins/$id.$ext")
   done
   [ -f "catalog/$id.toml" ] && companions+=("catalog/$id.toml")
@@ -63,7 +63,7 @@ for f in "${files[@]}"; do
     *.toml)
       check_toml "$PLUGIN_SCHEMA" "$f" || failed=1
       ;;
-    *.yaml | *.yml)
+    *.json | *.yaml | *.yml)
       if jsonschema -d 2020 "$PLUGIN_SCHEMA" -i "$f"; then
         echo "  OK: $f ($PLUGIN_SCHEMA)"
       else
