@@ -31,6 +31,10 @@ while IFS= read -r id; do
 done <<< "$targets"
 
 if [ ${#files[@]} -eq 0 ]; then
+  if [ $# -gt 0 ]; then
+    echo "--- schema check: no plugin file matched: $* ---"
+    exit 1
+  fi
   echo "--- schema check: no targets ---"
   exit 0
 fi
@@ -41,10 +45,10 @@ failed=0
 for f in "${files[@]}"; do
   case "$f" in
     *.toml)
-      if taplo check --schema "$SCHEMA_URL" "$f" 2> /dev/null; then
+      if output=$(taplo check --schema "$SCHEMA_URL" "$f" 2>&1); then
         echo "  OK: $f"
       else
-        taplo check --schema "$SCHEMA_URL" "$f"
+        printf '%s\n' "$output"
         echo "  FAIL: $f"
         failed=1
       fi

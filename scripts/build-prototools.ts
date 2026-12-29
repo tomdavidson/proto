@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 // scripts/build-prototools.ts
 // Reads site/plugins.jsonld and writes a .prototools.test file wiring every
-// plugin (or just those listed in $CHANGED) to its local file path,
-// with each tool pinned to "latest" at the top level, for CI
+// plugin (or just the ids given as arguments, else in $TARGETS) to its local
+// file path, with each tool pinned to "latest" at the top level, for CI
 // smoke-testing `proto install`.
 
 import { readFile, writeFile } from 'node:fs/promises'
@@ -17,7 +17,11 @@ const pluginsDir = join(root, 'plugins')
 const catalogFile = process.env.CATALOG ?? join(root, 'site', 'plugins.jsonld')
 const outFile = join(root, '.prototools.test')
 
-const changed = (process.env.CHANGED ?? '').split(/\s+/).filter(Boolean)
+const splitIds = (text: string) => text.split(/\s+/).filter(Boolean)
+
+// Arg priority: positional args > TARGETS env var > all plugins
+const argIds = process.argv.slice(2).flatMap(splitIds)
+const targets = argIds.length ? argIds : splitIds(process.env.TARGETS ?? '')
 
 const catalog = JSON.parse(await readFile(catalogFile, 'utf8')) as Catalog
 const plugins = Array.isArray(catalog.plugins) ? catalog.plugins : []
@@ -38,13 +42,13 @@ const allEntries = plugins.map(toEntry).filter((entry): entry is { id: string; f
   entry !== null
 )
 
-const entries = (changed.length ? allEntries.filter(entry => changed.includes(entry.id)) : allEntries).sort((
+const entries = (targets.length ? allEntries.filter(entry => targets.includes(entry.id)) : allEntries).sort((
   a,
   b,
 ) => a.id.localeCompare(b.id))
 
 if (entries.length === 0) {
-  console.log('no plugins to write (CHANGED filtered everything out)')
+  console.log('no plugins to write (targets filtered everything out)')
   await writeFile(outFile, '', 'utf8')
   process.exit(0)
 }
@@ -69,4 +73,4 @@ ${pluginLines}
 await writeFile(outFile, body, 'utf8')
 
 console.log(`wrote ${entries.length} plugin(s) → ${outFile}`)
-if (changed.length) console.log(`filter: CHANGED=${changed.join(' ')}`)
+if (targets.length) console.log(`filter: ${targets.join(' ')}`)
