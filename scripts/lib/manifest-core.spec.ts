@@ -14,6 +14,7 @@ import {
   pickTests,
   primaryNoBin,
   type Raw,
+  requireV2,
 } from './manifest-core.ts'
 
 // Fixtures are written as TOML, the way plugin files are. Bun's own parser is
@@ -23,26 +24,11 @@ const toml = (text: string): Raw => Bun.TOML.parse(text) as Raw
 const matchesOf = (entries: Record<number, string[]>): Map<number, Set<string>> =>
   new Map(Object.entries(entries).map(([index, versions]) => [Number(index), new Set(versions)]))
 
-const v1Tool = toml(`
-name = "Tool"
-type = "cli"
-description = "A v1 tool"
-
-[resolve]
-git-url = "https://github.com/acme/tool"
-
-[platform.linux]
-download-file = "tool-linux.tar.gz"
-
-[platform.macos]
-download-file = "tool-macos.tar.gz"
-`)
-
-const v2Tool = toml(`
+const tool = toml(`
 format = "2"
 
 [plugin]
-description = "A v2 tool"
+description = "A tool"
 repository_url = "https://github.com/acme/tool"
 
 [metadata]
@@ -80,12 +66,12 @@ download_name = "tool-{version}-linux.tar.gz"
 `)
 
 describe('isV2', () => {
-  test('a manifest without a format key is v1', () => {
-    expect(isV2(v1Tool)).toBe(false)
+  test('a manifest without a format key is not v2', () => {
+    expect(isV2({ name: 'Tool', type: 'cli' })).toBe(false)
   })
 
   test('format "2" is v2', () => {
-    expect(isV2(v2Tool)).toBe(true)
+    expect(isV2(tool)).toBe(true)
   })
 
   test('a numeric format, as JSON and YAML allow, is v2', () => {
@@ -98,16 +84,39 @@ describe('isV2', () => {
   })
 })
 
+describe('requireV2', () => {
+  test('returns a format v2 manifest unchanged', () => {
+    expect(requireV2('tool.toml', tool)).toBe(tool)
+  })
+
+  test('refuses a format v1 manifest and names the file', () => {
+    const v1 = toml(`
+name = "Tool"
+type = "cli"
+description = "A v1 tool"
+
+[resolve]
+git-url = "https://github.com/acme/tool"
+`)
+
+    expect(() => requireV2('tool.toml', v1)).toThrow('tool.toml: not a format v2 plugin file')
+  })
+
+  test('refuses a format it does not know', () => {
+    expect(() => requireV2('tool.toml', { format: '3' })).toThrow('not a format v2 plugin file')
+  })
+})
+
 describe('primaryNoBin', () => {
-  test('is false when a v2 manifest declares no executables', () => {
+  test('is false when a manifest declares no executables', () => {
     expect(primaryNoBin({ format: '2' })).toBe(false)
   })
 
-  test('is false for a v2 primary that gets a bin', () => {
-    expect(primaryNoBin(v2Tool)).toBe(false)
+  test('is false for a primary that gets a bin', () => {
+    expect(primaryNoBin(tool)).toBe(false)
   })
 
-  test('is true for a v2 library whose primary sets no_bin', () => {
+  test('is true for a library whose primary sets no_bin', () => {
     const library = toml(`
 format = "2"
 
@@ -121,7 +130,7 @@ no_shim = true
     expect(primaryNoBin(library)).toBe(true)
   })
 
-  test('ignores no_bin on a v2 executable that is not the primary', () => {
+  test('ignores no_bin on an executable that is not the primary', () => {
     const tool = toml(`
 format = "2"
 
@@ -136,39 +145,19 @@ no_bin = true
 
     expect(primaryNoBin(tool)).toBe(false)
   })
-
-  test('is false for a v1 manifest with no executable settings', () => {
-    expect(primaryNoBin(v1Tool)).toBe(false)
-  })
-
-  test('reads the primary of a v1 [install.exes] table', () => {
-    const library = toml(`
-[install.exes.lib]
-exe-path = "load.bash"
-primary = true
-no-bin = true
-`)
-
-    expect(primaryNoBin(library)).toBe(true)
-  })
-
-  test('reads the deprecated v1 [install.primary] table', () => {
-    expect(primaryNoBin(toml('[install.primary]\nexe-path = "load.bash"\nno-bin = true\n'))).toBe(true)
-    expect(primaryNoBin({ install: { primary: { exePath: 'load.bash', noBin: true } } })).toBe(true)
-  })
 })
 
 describe('expectedExes', () => {
   test('lists the base executables when no override matches', () => {
-    expect(expectedExes(v2Tool, [])).toEqual(['tool', 'tool-keygen'])
+    expect(expectedExes(tool, [])).toEqual(['tool', 'tool-keygen'])
   })
 
   test('a matching override with locate.exes replaces the whole table', () => {
-    expect(expectedExes(v2Tool, [0])).toEqual(['bin/tool'])
+    expect(expectedExes(tool, [0])).toEqual(['bin/tool'])
   })
 
   test('a matching override without locate.exes keeps the base table', () => {
-    expect(expectedExes(v2Tool, [1])).toEqual(['tool', 'tool-keygen'])
+    expect(expectedExes(tool, [1])).toEqual(['tool', 'tool-keygen'])
   })
 
   test('the last matching override with locate.exes wins', () => {
@@ -211,53 +200,53 @@ describe('pickTests', () => {
   const matches = matchesOf({ 0: ['1.0.0', '1.5.0'], 1: ['3.0.0', '3.1.0'] })
 
   test('picks the newest version of each override combination, oldest first', () => {
-    expect(pickTests(v2Tool, all, matches)).toEqual([{ version: '1.5.0', exes: ['bin/tool'] }, {
+    expect(pickTests(tool, all, matches)).toEqual([{ version: '1.5.0', exes: ['bin/tool'] }, {
       version: '2.9.0',
       exes: ['tool', 'tool-keygen'],
     }, { version: '3.1.0', exes: ['tool', 'tool-keygen'] }])
   })
 
   test('does not depend on the order proto lists versions in', () => {
-    expect(pickTests(v2Tool, [...all].reverse(), matches)).toEqual(pickTests(v2Tool, all, matches))
+    expect(pickTests(tool, [...all].reverse(), matches)).toEqual(pickTests(tool, all, matches))
   })
 
   test('compares versions as semver, not as text', () => {
-    const picked = pickTests(v2Tool, ['1.9.0', '1.10.0'], matchesOf({ 0: ['1.9.0', '1.10.0'] }))
+    const picked = pickTests(tool, ['1.9.0', '1.10.0'], matchesOf({ 0: ['1.9.0', '1.10.0'] }))
 
     expect(picked.map(test => test.version)).toEqual(['1.10.0'])
   })
 
   test('never picks a pre-release', () => {
-    const picked = pickTests(v2Tool, ['3.1.0', '3.2.0-rc.1'], matchesOf({ 1: ['3.1.0', '3.2.0-rc.1'] }))
+    const picked = pickTests(tool, ['3.1.0', '3.2.0-rc.1'], matchesOf({ 1: ['3.1.0', '3.2.0-rc.1'] }))
 
     expect(picked.map(test => test.version)).toEqual(['3.1.0'])
   })
 
   test('versions matched by two overrides form their own group', () => {
     const overlapping = matchesOf({ 0: ['1.0.0', '1.5.0'], 1: ['1.5.0', '3.0.0'] })
-    const picked = pickTests(v2Tool, ['1.0.0', '1.5.0', '3.0.0'], overlapping)
+    const picked = pickTests(tool, ['1.0.0', '1.5.0', '3.0.0'], overlapping)
 
     expect(picked.map(test => test.version)).toEqual(['1.0.0', '1.5.0', '3.0.0'])
   })
 
   test('with no range matches there is one test, on the newest version', () => {
-    expect(pickTests(v2Tool, all, new Map())).toEqual([{ version: '3.1.0', exes: ['tool', 'tool-keygen'] }])
+    expect(pickTests(tool, all, new Map())).toEqual([{ version: '3.1.0', exes: ['tool', 'tool-keygen'] }])
   })
 
   test('is empty when proto lists no versions', () => {
-    expect(pickTests(v2Tool, [], matches)).toEqual([])
+    expect(pickTests(tool, [], matches)).toEqual([])
   })
 })
 
 describe('normalizePluginType', () => {
-  test('maps the v1 and v2 spellings to the same catalog type', () => {
+  test('maps both spellings a companion file may use to the same catalog type', () => {
     expect(normalizePluginType('cli')).toBe('proto:cli')
     expect(normalizePluginType('command-line')).toBe('proto:cli')
     expect(normalizePluginType('dependency-manager')).toBe('proto:dependency-manager')
     expect(normalizePluginType('package-manager')).toBe('proto:dependency-manager')
   })
 
-  test('maps the types both formats spell the same way', () => {
+  test('maps the remaining types', () => {
     expect(normalizePluginType('language')).toBe('proto:language')
     expect(normalizePluginType('version-manager')).toBe('proto:version-manager')
   })
@@ -269,24 +258,10 @@ describe('normalizePluginType', () => {
 })
 
 describe('normalize', () => {
-  test('reads the catalog fields of a v1 manifest', () => {
-    expect(normalize(v1Tool)).toEqual({
+  test('reads the catalog fields of a manifest', () => {
+    expect(normalize(tool)).toEqual({
       name: 'Tool',
-      description: 'A v1 tool',
-      pluginType: 'proto:cli',
-      projectUrl: 'https://github.com/acme/tool',
-      versionSource: 'proto:git',
-      platforms: ['linux', 'macos'],
-      hasPackages: false,
-      formatVersion: '1',
-      minProtoVersion: undefined,
-    })
-  })
-
-  test('reads the catalog fields of a v2 manifest', () => {
-    expect(normalize(v2Tool)).toEqual({
-      name: 'Tool',
-      description: 'A v2 tool',
+      description: 'A tool',
       pluginType: 'proto:cli',
       projectUrl: 'https://github.com/acme/tool',
       versionSource: 'proto:git',
@@ -297,7 +272,7 @@ describe('normalize', () => {
     })
   })
 
-  test('a v2 manifest without a repository URL falls back to the git URL', () => {
+  test('a manifest without a repository URL falls back to the git URL', () => {
     const raw = { format: '2', resolve: { git_url: 'https://github.com/acme/tool' } }
 
     expect(normalize(raw).projectUrl).toBe('https://github.com/acme/tool')
@@ -314,19 +289,16 @@ describe('normalize', () => {
   })
 
   test('names where versions come from', () => {
-    expect(normalize({ resolve: { 'manifest-url': 'https://example.com/v.json' } }).versionSource).toBe(
-      'proto:manifest',
-    )
-    expect(normalize({ resolve: { versions: ['1.0.0'] } }).versionSource).toBe('proto:static')
-    expect(normalize({}).versionSource).toBe('proto:unknown')
+    expect(normalize({ format: '2', resolve: { git_url: 'https://github.com/acme/tool' } }).versionSource)
+      .toBe('proto:git')
     expect(normalize({ format: '2', resolve: { index_url: 'https://example.com/v.json' } }).versionSource)
       .toBe('proto:manifest')
     expect(normalize({ format: '2', source: { versions: ['1.0.0'] } }).versionSource).toBe('proto:static')
     expect(normalize({ format: '2' }).versionSource).toBe('proto:unknown')
   })
 
-  test('reports packages for a v1 [packages] table and v2 globals settings', () => {
-    expect(normalize({ packages: {} }).hasPackages).toBe(true)
+  test('reports packages when the manifest has globals settings', () => {
+    expect(normalize({ format: '2' }).hasPackages).toBe(false)
     expect(normalize({ format: '2', locate: { globals_prefix: 'tool-' } }).hasPackages).toBe(true)
     expect(normalize({ format: '2', locate: { globals_lookup_dirs: ['$HOME/.tool/bin'] } }).hasPackages).toBe(
       true,
@@ -341,7 +313,7 @@ describe('normalize', () => {
       project_url: 'https://tool.example.com',
     }
 
-    expect(normalize(v2Tool, companion)).toMatchObject({
+    expect(normalize(tool, companion)).toMatchObject({
       name: 'Tool Pro',
       description: 'From the companion',
       pluginType: 'proto:language',
@@ -350,17 +322,16 @@ describe('normalize', () => {
   })
 
   test('an empty companion value does not hide the manifest value', () => {
-    expect(normalize(v2Tool, { name: '  ', description: '' })).toMatchObject({
+    expect(normalize(tool, { name: '  ', description: '' })).toMatchObject({
       name: 'Tool',
-      description: 'A v2 tool',
+      description: 'A tool',
     })
   })
 
-  test('a companion cannot change the format or where versions come from', () => {
-    const companion = { format: '1', version_source: 'proto:static', platforms: ['solaris'] }
+  test('a companion cannot change where versions come from or the platforms', () => {
+    const companion = { version_source: 'proto:static', platforms: ['solaris'] }
 
-    expect(normalize(v2Tool, companion)).toMatchObject({
-      formatVersion: '2',
+    expect(normalize(tool, companion)).toMatchObject({
       versionSource: 'proto:git',
       platforms: ['linux', 'windows'],
     })
@@ -368,17 +339,16 @@ describe('normalize', () => {
 
   test('a missing name or description is left empty for the caller to reject', () => {
     expect(normalize({ format: '2' })).toMatchObject({ name: '', description: '' })
-    expect(normalize({ name: ' ' })).toMatchObject({ name: '', description: '' })
+    expect(normalize({ format: '2', metadata: { name: ' ' } })).toMatchObject({ name: '', description: '' })
   })
 
   test('a manifest without a type is a command-line tool', () => {
-    expect(normalize({}).pluginType).toBe('proto:cli')
     expect(normalize({ format: '2' }).pluginType).toBe('proto:cli')
   })
 
   test('rejects a type proto does not know, from either file', () => {
-    expect(() => normalize({ type: 'library' })).toThrow('Unknown plugin type')
-    expect(() => normalize(v2Tool, { type: 'library' })).toThrow('Unknown plugin type')
+    expect(() => normalize({ format: '2', metadata: { type: 'library' } })).toThrow('Unknown plugin type')
+    expect(() => normalize(tool, { type: 'library' })).toThrow('Unknown plugin type')
   })
 })
 

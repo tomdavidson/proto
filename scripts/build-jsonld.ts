@@ -19,7 +19,7 @@ type Plugin = {
   hasPackages: boolean
   addCommand: string
   formatVersion: string
-  minProtoVersion?: string
+  minProtoVersion: string
 }
 
 const DEFAULT_OSES = ['Linux', 'macOS', 'Windows']
@@ -65,7 +65,7 @@ const toPlatforms = (keys: string[]) =>
       a.localeCompare(b)
   })
 
-const toPlugin = (baseUrl: string, schemaUrls: Record<string, string>) => (loaded: LoadedPlugin): Plugin => {
+const toPlugin = (baseUrl: string, schemaUrl: string) => (loaded: LoadedPlugin): Plugin => {
   const { id, file } = loaded
   const fileUrl = `${baseUrl}/${file}`
   const fields = normalize(loaded.raw, loaded.companion)
@@ -80,7 +80,7 @@ const toPlugin = (baseUrl: string, schemaUrls: Record<string, string>) => (loade
     pluginType: fields.pluginType,
     url: fileUrl,
     pluginFile: fileUrl,
-    schemaUrl: schemaUrls[fields.formatVersion],
+    schemaUrl,
     projectUrl: fields.projectUrl,
     platforms: toPlatforms(fields.platforms),
     versionSource: fields.versionSource,
@@ -143,12 +143,11 @@ const outDir = join(root, 'site')
 const baseUrl = (process.env.BASE_URL ?? 'https://tomdavidson.github.io/proto').replace(/\/+$/, '')
 const repoUrl = (process.env.REPO_URL ?? 'https://github.com/tomdavidson/proto').replace(/\/+$/, '')
 
-const schemaUrl = `${baseUrl}/schema/proto-plugin.schema.json`
-const schemaUrls = { '1': schemaUrl, '2': `${baseUrl}/schema/proto-plugin-v2.schema.json` }
+const schemaUrl = `${baseUrl}/schema/proto-plugin-v2.schema.json`
 const contextUrl = `${baseUrl}/schema/context.jsonld`
 const vocabUrl = `${baseUrl}/schema/vocab.jsonld`
 
-const plugins = (await loadPlugins(pluginsDir, catalogDir)).map(toPlugin(baseUrl, schemaUrls))
+const plugins = (await loadPlugins(pluginsDir, catalogDir)).map(toPlugin(baseUrl, schemaUrl))
 
 await mkdir(outDir, { recursive: true })
 await writeFile(

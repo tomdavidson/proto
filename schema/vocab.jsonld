@@ -122,7 +122,7 @@
       "@id": "proto:formatVersion",
       "@type": "rdf:Property",
       "rdfs:label": "format version",
-      "rdfs:comment": "The non-WASM plugin format the plugin file is written in, \"1\" or \"2\".",
+      "rdfs:comment": "The non-WASM plugin format the plugin file is written in. Always \"2\" in this catalog.",
       "rdfs:domain": {
         "@id": "proto:PluginEntry"
       },

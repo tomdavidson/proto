@@ -1,13 +1,13 @@
 // scripts/lib/manifest-core.ts
 // The pure half of the shared loader: what a parsed manifest means, with no
 // file, network or proto access and no third-party imports, so `bun test` can
-// load it. scripts/lib/manifest.ts re-exports everything here.
+// load it. Every function here expects a format v2 manifest. scripts/lib/manifest.ts re-exports everything here.
 
 export type Raw = Record<string, unknown>
 
 export type SmokeTest = { version: string; exes: string[] }
 
-// A manifest reduced to the fields the catalog publishes, whatever its format.
+// A manifest reduced to the fields the catalog publishes.
 export type NormalizedPlugin = {
   name: string
   description: string
@@ -16,8 +16,8 @@ export type NormalizedPlugin = {
   versionSource: string
   platforms: string[]
   hasPackages: boolean
-  formatVersion: '1' | '2'
-  minProtoVersion?: string
+  formatVersion: '2'
+  minProtoVersion: string
 }
 
 export type VersionList = { versions: string[]; aliases: Record<string, string> }
@@ -29,31 +29,24 @@ export const toObject = (value: unknown): Raw => (isObject(value) ? value : {})
 
 export const toObjects = (value: unknown): Raw[] => (Array.isArray(value) ? value.filter(isObject) : [])
 
-export const get = <T = unknown>(obj: Raw, ...keys: string[]): T | undefined => {
-  for (const key of keys) {
-    if (key in obj) return obj[key] as T
-  }
-
-  return undefined
-}
-
 export const isV2 = (raw: Raw): boolean => String(raw.format) === '2'
+
+// The catalog only takes format v2. A file without `format = "2"` is format v1,
+// which nothing here can read, so it is refused by name instead of being
+// published with empty fields.
+export const requireV2 = (file: string, raw: Raw): Raw => {
+  if (isV2(raw)) return raw
+
+  throw new Error(`${file}: not a format v2 plugin file. Set format = "2" (format v1 is not supported).`)
+}
 
 const findPrimaryExe = (exes: Raw): Raw | undefined =>
   Object.values(exes).filter(isObject).find(exe => exe.primary === true)
 
 // The no-bin flag of the primary executable. A library plugin sets it, since
 // its primary file is a script to source, not something to run.
-export const primaryNoBin = (raw: Raw): boolean => {
-  if (isV2(raw)) {
-    const primary = findPrimaryExe(toObject(toObject(raw.locate).exes))
-    return primary?.no_bin === true
-  }
-
-  const install = toObject(raw.install)
-  const primary = findPrimaryExe(toObject(install.exes)) ?? toObject(install.primary)
-  return get(primary, 'no-bin', 'noBin') === true
-}
+export const primaryNoBin = (raw: Raw): boolean =>
+  findPrimaryExe(toObject(toObject(raw.locate).exes))?.no_bin === true
 
 // --- catalog fields ---------------------------------------------------------
 
@@ -82,27 +75,7 @@ export const normalizePluginType = (value: unknown): string => {
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)]
 
-const normalizeV1 = (raw: Raw) => {
-  const resolveBlock = toObject(raw.resolve)
-
-  return {
-    name: toText(raw.name),
-    description: toText(raw.description),
-    type: raw.type,
-    projectUrl: toText(get(resolveBlock, 'git-url', 'gitUrl')),
-    versionSource: get(resolveBlock, 'git-url', 'gitUrl') ?
-      'proto:git' :
-      get(resolveBlock, 'manifest-url', 'manifestUrl') ?
-      'proto:manifest' :
-      get(resolveBlock, 'versions') ?
-      'proto:static' :
-      'proto:unknown',
-    platforms: Object.keys(toObject(raw.platform)),
-    hasPackages: isObject(raw.packages),
-  }
-}
-
-const normalizeV2 = (raw: Raw) => {
+const readCatalogFields = (raw: Raw) => {
   const plugin = toObject(raw.plugin)
   const metadata = toObject(raw.metadata)
   const resolveBlock = toObject(raw.resolve)
@@ -132,18 +105,18 @@ const normalizeV2 = (raw: Raw) => {
 // description is left for the caller to reject, since it knows the plugin id.
 export const normalize = (raw: Raw, companion?: Raw): NormalizedPlugin => {
   const overrides = toObject(companion)
-  const fields = isV2(raw) ? normalizeV2(raw) : normalizeV1(raw)
+  const fields = readCatalogFields(raw)
 
   return {
     name: toText(overrides.name) ?? fields.name ?? '',
     description: toText(overrides.description) ?? fields.description ?? '',
-    pluginType: normalizePluginType(overrides.type ?? fields.type ?? 'cli'),
+    pluginType: normalizePluginType(overrides.type ?? fields.type ?? 'command-line'),
     projectUrl: toText(overrides.project_url) ?? fields.projectUrl,
     versionSource: fields.versionSource,
     platforms: fields.platforms,
     hasPackages: fields.hasPackages,
-    formatVersion: isV2(raw) ? '2' : '1',
-    minProtoVersion: isV2(raw) ? V2_MIN_PROTO_VERSION : undefined,
+    formatVersion: '2',
+    minProtoVersion: V2_MIN_PROTO_VERSION,
   }
 }
 

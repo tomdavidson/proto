@@ -235,7 +235,7 @@ Before committing, verify:
 
 The CI workflow does the following on every PR, for the plugins the PR changes:
 
-- Validates the plugin file against the JSON schema with taplo. A file that sets `format = "2"` is checked against `schema/proto-plugin-v2.schema.json`. A file without it is format v1 and is checked against `schema/proto-plugin.schema.json`. `catalog/<id>.toml` is checked too when it exists.
+- Validates the plugin file against the JSON schema with taplo. Every plugin file is checked against `schema/proto-plugin-v2.schema.json`, so a file without `format = "2"` fails. `catalog/<id>.toml` is checked too when it exists.
 - Builds the catalog (`site/plugins.jsonld`). This fails when a plugin has no name or no description.
 - Builds a smoke plan (`scripts/build-prototools.ts`): one row per version to install. A plugin gets one row for `latest`. A plugin with `[[overrides]]` gets one row per distinct override combination instead (see [Test discovery](#test-discovery)).
 - Runs `proto install <id> <version>` for every row, in a clean temp directory (`/tmp/proto-smoke`) whose `.prototools` registers the changed plugins from their local files. Installs go into a throwaway proto home inside that directory, emptied on every run, so a version already in `~/.proto` (from a cache or an earlier run) is always downloaded again.
@@ -316,11 +316,11 @@ exes = ["age", "age-keygen"]
 
 ## Format v1
 
-Format v1 is the older layout, with kebab-case keys and no `format` key. No plugin in this repo uses it any more, and new plugins must not. The v1 schema (`schema/proto-plugin.schema.json`) and the v1 paths in `scripts/` are still there, so a v1 file still validates, builds and installs.
+Format v1 is the older layout, with kebab-case keys and no `format` key. This repo does not accept it. There is no v1 schema, a v1 file fails the schema check, and the build scripts refuse it by name. Plugin files written for other catalogs are often v1, so convert them.
 
 Format v2 needs proto 0.63 or later. The catalog site shows a `proto 0.63+` tag on a v2 plugin.
 
-When reading or converting a v1 file:
+When converting a v1 file:
 
 - `format = "2"` selects v2. Every key is snake_case.
 - `name` and `type` move to `[metadata]`, and `description` moves to `[plugin]`. The type `cli` becomes `command-line`.

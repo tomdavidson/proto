@@ -6,24 +6,14 @@
 #   ./scripts/schema-check.sh $CHANGED                 # from an env var
 #   bash scripts/schema-check.sh ${{ steps.targets.outputs.ids }}  # from CI step output
 #
-# A plugin file that sets format 2 is checked against the v2 schema, any other
-# against the v1 schema. catalog/<id>.toml is checked too when it exists.
+# Every plugin file is checked against the format v2 schema, so a file without
+# format = "2" fails. catalog/<id>.toml is checked too when it exists.
 #
 # Expects to run from the repo root with taplo and jsonschema on PATH.
 set -euo pipefail
 
-V1_SCHEMA="schema/proto-plugin.schema.json"
-V2_SCHEMA="schema/proto-plugin-v2.schema.json"
+PLUGIN_SCHEMA="schema/proto-plugin-v2.schema.json"
 COMPANION_SCHEMA="schema/catalog-companion.schema.json"
-
-# A plugin file that sets format 2 is checked against the v2 schema.
-schema_for() {
-  if grep -Eq '^format[[:space:]]*[=:][[:space:]]*"?2"?' "$1"; then
-    printf '%s\n' "$V2_SCHEMA"
-  else
-    printf '%s\n' "$V1_SCHEMA"
-  fi
-}
 
 check_toml() {
   local schema="$1" file="$2" output
@@ -69,16 +59,15 @@ echo "--- schema check: ${#files[@]} file(s) ---"
 
 failed=0
 for f in "${files[@]}"; do
-  schema=$(schema_for "$f")
   case "$f" in
     *.toml)
-      check_toml "$schema" "$f" || failed=1
+      check_toml "$PLUGIN_SCHEMA" "$f" || failed=1
       ;;
     *.yaml | *.yml)
-      if jsonschema -d 2020 "$schema" -i "$f"; then
-        echo "  OK: $f ($schema)"
+      if jsonschema -d 2020 "$PLUGIN_SCHEMA" -i "$f"; then
+        echo "  OK: $f ($PLUGIN_SCHEMA)"
       else
-        echo "  FAIL: $f ($schema)"
+        echo "  FAIL: $f ($PLUGIN_SCHEMA)"
         failed=1
       fi
       ;;

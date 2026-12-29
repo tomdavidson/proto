@@ -1,6 +1,6 @@
 // scripts/lib/manifest.ts
-// Shared loader for plugin manifests (format v1 and v2) and their optional
-// catalog companions. Used by build-jsonld.ts and build-prototools.ts.
+// Shared loader for plugin manifests (format v2) and their optional catalog
+// companions. Used by build-jsonld.ts and build-prototools.ts.
 //
 // This file reads files and calls proto. What a manifest means once parsed is
 // in manifest-core.ts, which is re-exported here.
@@ -13,11 +13,11 @@ import {
   companionTests,
   expectedExes,
   isRangeOverride,
-  isV2,
   mergeTests,
   parseVersionsOutput,
   pickTests,
   type Raw,
+  requireV2,
   signatureOf,
   type SmokeTest,
   toObjects,
@@ -55,7 +55,7 @@ export const loadPlugins = async (pluginsDir: string, catalogDir: string): Promi
 
   return Promise.all(files.map(async file => {
     const id = basename(file, extname(file))
-    const raw = parsePluginFile(file, await readFile(join(pluginsDir, file), 'utf8'))
+    const raw = requireV2(file, parsePluginFile(file, await readFile(join(pluginsDir, file), 'utf8')))
     const companion = await readCompanion(join(catalogDir, `${id}.toml`))
     return { id, file, raw, companion }
   }))
@@ -90,11 +90,11 @@ const listVersions = async (id: string, smokeDir: string, range?: string): Promi
 // ship. See "Test discovery" in doc/new-plugin-instructions.md.
 export const discoverTests = async (plugin: LoadedPlugin, smokeDir: string): Promise<SmokeTest[]> => {
   const { id, raw, companion } = plugin
-  const overrides = isV2(raw) ? toObjects(raw.overrides) : []
+  const overrides = toObjects(raw.overrides)
   const extras = companionTests(companion)
 
   if (overrides.length === 0) {
-    const derived = isV2(raw) ? expectedExes(raw, []) : []
+    const derived = expectedExes(raw, [])
     return mergeTests([
       { version: 'latest', exes: [] },
       ...extras.map(test => ({ version: test.version, exes: test.exes ?? derived })),

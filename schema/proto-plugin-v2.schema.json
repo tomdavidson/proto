@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tomdavidson.github.io/proto/schema/proto-plugin-v2.schema.json",
   "title": "proto non-WASM plugin, format v2",
-  "description": "Schema for proto (moonrepo) non-WASM plugin files that set format = \"2\". Needs proto 0.63 or later. Format v1 files use proto-plugin.schema.json.",
+  "description": "Schema for proto (moonrepo) non-WASM plugin files that set format = \"2\". Needs proto 0.63 or later.",
   "type": "object",
   "additionalProperties": false,
   "required": [
