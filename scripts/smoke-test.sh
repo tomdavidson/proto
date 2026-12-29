@@ -1,61 +1,79 @@
 #!/usr/bin/env bash
 # Usage:
-#   ./scripts/smoke-test.sh                  # test all plugins
+#   ./scripts/smoke-test.sh                  # test every row of the plan
 #   ./scripts/smoke-test.sh taplo            # test one plugin
 #   ./scripts/smoke-test.sh taplo gh         # test multiple plugins
 #   TARGETS="taplo gh" ./scripts/smoke-test.sh   # via env var (CI-friendly)
 #
-# Expects proto on PATH.  Can be run from any working directory.
+# Reads .smoke-plan.tsv from the working directory, so run it in the smoke
+# directory (/tmp/proto-smoke) after scripts/smoke-install.sh. Rows are tab
+# separated: id, version, primary_no_bin, exes (comma separated, may be empty).
+#
+# Expects proto on PATH.
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+PLAN=".smoke-plan.tsv"
 
 fail() {
   echo "  FAIL: $*"
   exit 1
 }
 
-# Arg priority: positional args > TARGETS env var > all plugins
+[ -f "$PLAN" ] || fail "no $PLAN in $(pwd), run scripts/smoke-install.sh first"
+
+# Arg priority: positional args > TARGETS env var > every row
 if [ $# -gt 0 ]; then
   targets="$*"
-elif [ -n "${TARGETS:-}" ]; then
-  targets="$TARGETS"
 else
-  targets=$(for p in "$REPO_ROOT/plugins/"*; do
-    [ -f "$p" ] || continue
-    name="${p##*/}"
-    printf '%s\n' "${name%.*}"
-  done)
+  targets="${TARGETS:-}"
 fi
 
-for id in $targets; do
-  [ -z "$id" ] && continue
-
-  # Locate plugin file relative to repo root, not cwd
-  plugin_file=""
-  for ext in toml yaml yml; do
-    candidate="$REPO_ROOT/plugins/$id.$ext"
-    [ -f "$candidate" ] && plugin_file="$candidate" && break
+is_target() {
+  [ -z "$(printf '%s' "$targets" | tr -d '[:space:]')" ] && return 0
+  local target
+  for target in $targets; do
+    [ "$target" = "$1" ] && return 0
   done
+  return 1
+}
 
-  # Skip library tools that have no binary
-  if [ -n "$plugin_file" ] && grep -qF 'no-bin = true' "$plugin_file"; then
-    echo "--- $id (skipped: no-bin) ---"
-    continue
-  fi
+tested=0
+while IFS=$'\t' read -r -u 3 id version primary_no_bin exes; do
+  [ -z "$id" ] && continue
+  is_target "$id" || continue
 
-  echo "--- $id ---"
+  echo "--- $id $version ---"
 
-  bin=$(proto bin "$id") ||
+  bin=$(proto bin "$id" "$version") ||
     fail "proto bin exited non-zero"
 
   [[ $bin == *"/.proto/tools/$id/"* ]] ||
     fail "resolved outside .proto/tools: $bin"
 
   [ -f "$bin" ] || fail "file missing at $bin"
-  [ -x "$bin" ] || fail "not executable at $bin"
+  if [ "$primary_no_bin" != "true" ]; then
+    [ -x "$bin" ] || fail "not executable at $bin"
+  fi
 
   echo "  OK: $bin"
 
-done
+  # The tool directory is the path up to and including the version segment.
+  store="${bin%%"/tools/$id/"*}/tools/$id/"
+  rest="${bin#"$store"}"
+  tool_dir="$store${rest%%/*}"
+
+  IFS=',' read -r -a expected <<< "$exes"
+  for exe in "${expected[@]}"; do
+    [ -z "$exe" ] && continue
+    [ -e "$tool_dir/$exe" ] || fail "declared executable missing at $tool_dir/$exe"
+    echo "  OK: $tool_dir/$exe"
+  done
+
+  tested=$((tested + 1))
+done 3< "$PLAN"
+
+if [ "$tested" -eq 0 ] && [ -n "$(printf '%s' "$targets" | tr -d '[:space:]')" ]; then
+  fail "no plan row matched: $(printf '%s' "$targets" | tr '\n' ' ')"
+fi
+
+echo "--- smoke test: $tested test(s) passed ---"
