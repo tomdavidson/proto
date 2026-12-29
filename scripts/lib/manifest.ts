@@ -13,6 +13,19 @@ export type LoadedPlugin = { id: string; file: string; raw: Raw; companion?: Raw
 
 export type SmokeTest = { version: string; exes: string[] }
 
+// A manifest reduced to the fields the catalog publishes, whatever its format.
+export type NormalizedPlugin = {
+  name: string
+  description: string
+  pluginType: string
+  projectUrl?: string
+  versionSource: string
+  platforms: string[]
+  hasPackages: boolean
+  formatVersion: '1' | '2'
+  minProtoVersion?: string
+}
+
 type VersionList = { versions: string[]; aliases: Record<string, string> }
 
 const PLUGIN_EXTENSIONS = new Set(['.toml', '.json', '.yaml', '.yml'])
@@ -79,6 +92,98 @@ export const primaryNoBin = (raw: Raw): boolean => {
   const install = toObject(raw.install)
   const primary = findPrimaryExe(toObject(install.exes)) ?? toObject(install.primary)
   return get(primary, 'no-bin', 'noBin') === true
+}
+
+// --- catalog fields ---------------------------------------------------------
+
+// Format v2 manifests need this proto release or later.
+const V2_MIN_PROTO_VERSION = '0.63.0'
+
+const toText = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+
+export const normalizePluginType = (value: unknown): string => {
+  switch (value) {
+    case 'cli':
+    case 'command-line':
+      return 'proto:cli'
+    case 'language':
+      return 'proto:language'
+    case 'dependency-manager':
+    case 'package-manager':
+      return 'proto:dependency-manager'
+    case 'version-manager':
+      return 'proto:version-manager'
+    default:
+      throw new Error(`Unknown plugin type: ${JSON.stringify(value)}`)
+  }
+}
+
+const unique = <T>(values: T[]): T[] => [...new Set(values)]
+
+const normalizeV1 = (raw: Raw) => {
+  const resolveBlock = toObject(raw.resolve)
+
+  return {
+    name: toText(raw.name),
+    description: toText(raw.description),
+    type: raw.type,
+    projectUrl: toText(get(resolveBlock, 'git-url', 'gitUrl')),
+    versionSource: get(resolveBlock, 'git-url', 'gitUrl') ?
+      'proto:git' :
+      get(resolveBlock, 'manifest-url', 'manifestUrl') ?
+      'proto:manifest' :
+      get(resolveBlock, 'versions') ?
+      'proto:static' :
+      'proto:unknown',
+    platforms: Object.keys(toObject(raw.platform)),
+    hasPackages: isObject(raw.packages),
+  }
+}
+
+const normalizeV2 = (raw: Raw) => {
+  const plugin = toObject(raw.plugin)
+  const metadata = toObject(raw.metadata)
+  const resolveBlock = toObject(raw.resolve)
+  const locate = toObject(raw.locate)
+
+  return {
+    name: toText(metadata.name),
+    description: toText(plugin.description),
+    type: metadata.type,
+    projectUrl: toText(plugin.repository_url) ?? toText(resolveBlock.git_url),
+    versionSource: resolveBlock.git_url ?
+      'proto:git' :
+      resolveBlock.index_url ?
+      'proto:manifest' :
+      toObject(raw.source).versions ?
+      'proto:static' :
+      'proto:unknown',
+    platforms: unique([
+      ...Object.keys(toObject(raw.platform)),
+      ...toObjects(raw.overrides).flatMap(override => Object.keys(toObject(override.platform))),
+    ]),
+    hasPackages: 'globals_lookup_dirs' in locate || 'globals_prefix' in locate,
+  }
+}
+
+// Precedence: companion, then plugin file, then defaults. An empty name or
+// description is left for the caller to reject, since it knows the plugin id.
+export const normalize = (raw: Raw, companion?: Raw): NormalizedPlugin => {
+  const overrides = toObject(companion)
+  const fields = isV2(raw) ? normalizeV2(raw) : normalizeV1(raw)
+
+  return {
+    name: toText(overrides.name) ?? fields.name ?? '',
+    description: toText(overrides.description) ?? fields.description ?? '',
+    pluginType: normalizePluginType(overrides.type ?? fields.type ?? 'cli'),
+    projectUrl: toText(overrides.project_url) ?? fields.projectUrl,
+    versionSource: fields.versionSource,
+    platforms: fields.platforms,
+    hasPackages: fields.hasPackages,
+    formatVersion: isV2(raw) ? '2' : '1',
+    minProtoVersion: isV2(raw) ? V2_MIN_PROTO_VERSION : undefined,
+  }
 }
 
 // --- test discovery -------------------------------------------------------

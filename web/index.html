@@ -313,6 +313,7 @@
         <span>
           <a href="./plugins.jsonld">plugins.jsonld</a>
           · <a href="./schema/proto-plugin.schema.json">schema</a>
+          · <a href="./schema/proto-plugin-v2.schema.json">schema v2</a>
           · <a href="https://github.com/tomdavidson/proto" target="_blank" rel="noopener noreferrer">source</a>
         </span>
         <span id="catalog-date"></span>
@@ -370,12 +371,20 @@
         return a
       }
 
+      // '0.63.0' → 'proto 0.63+'
+      const minProtoLabel = value => {
+        const match = typeof value === 'string' ? value.match(/^(\d+\.\d+)/) : null
+        return match ? `proto ${match[1]}+` : ''
+      }
+
       const makeMetaNode = plugin => {
         const host = makeEl('div', 'card-meta')
         const pluginType = stripProto(plugin.pluginType)
         if (pluginType) host.append(makeEl('span', 'tag', pluginType))
         const osList = Array.isArray(plugin.operatingSystem) ? plugin.operatingSystem : []
         for (const os of osList) host.append(makeEl('span', 'tag', os))
+        const minProto = minProtoLabel(plugin.minProtoVersion)
+        if (minProto) host.append(makeEl('span', 'tag', minProto))
         return host
       }
 

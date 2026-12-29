@@ -119,6 +119,30 @@
       }
     },
     {
+      "@id": "proto:formatVersion",
+      "@type": "rdf:Property",
+      "rdfs:label": "format version",
+      "rdfs:comment": "The non-WASM plugin format the plugin file is written in, \"1\" or \"2\".",
+      "rdfs:domain": {
+        "@id": "proto:PluginEntry"
+      },
+      "rdfs:range": {
+        "@id": "xsd:string"
+      }
+    },
+    {
+      "@id": "proto:minProtoVersion",
+      "@type": "rdf:Property",
+      "rdfs:label": "minimum proto version",
+      "rdfs:comment": "The oldest proto release that can load the plugin file. Omitted when there is no known minimum.",
+      "rdfs:domain": {
+        "@id": "proto:PluginEntry"
+      },
+      "rdfs:range": {
+        "@id": "xsd:string"
+      }
+    },
+    {
       "@id": "proto:cli",
       "@type": "proto:PluginType",
       "rdfs:label": "CLI",
@@ -135,6 +159,12 @@
       "@type": "proto:PluginType",
       "rdfs:label": "Dependency manager",
       "rdfs:comment": "A dependency or package manager plugin."
+    },
+    {
+      "@id": "proto:version-manager",
+      "@type": "proto:PluginType",
+      "rdfs:label": "Version manager",
+      "rdfs:comment": "A version manager plugin."
     },
     {
       "@id": "proto:git",

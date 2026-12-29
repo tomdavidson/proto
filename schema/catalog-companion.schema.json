@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tomdavidson.github.io/proto/schema/catalog-companion.schema.json",
+  "title": "proto plugin catalog companion",
+  "description": "Schema for the optional catalog/<id>.toml file that sits beside plugins/<id>.*. It holds catalog-only data: site field overrides and extra versions to smoke-install.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Catalog name. Wins over the name in the plugin file.",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "description": "Catalog description. Wins over the description in the plugin file.",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "description": "Catalog type. Wins over the type in the plugin file.",
+      "enum": [
+        "cli",
+        "command-line",
+        "language",
+        "dependency-manager",
+        "package-manager",
+        "version-manager"
+      ]
+    },
+    "project_url": {
+      "type": "string",
+      "description": "Upstream project URL. Wins over the URL read from the plugin file.",
+      "format": "uri"
+    },
+    "tests": {
+      "type": "array",
+      "description": "Extra versions to smoke-install, added to the ones CI discovers.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "A version or alias passed to proto install.",
+            "minLength": 1
+          },
+          "exes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paths, relative to the installed tool directory, that must exist. When absent they are derived from the plugin file."
+          }
+        }
+      }
+    }
+  }
+}
