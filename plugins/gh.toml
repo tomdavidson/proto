@@ -1,32 +1,36 @@
 # A TOML plugin for GitHub CLI:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 
-name = "GitHub CLI"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "GitHub CLI for repos, PRs, issues, and more from the terminal"
+repository_url = "https://github.com/cli/cli"
 
-[platform.linux]
-exe-path = "gh_{version}_linux_{arch}/bin/gh"
-download-file = "gh_{version}_linux_{arch}.tar.gz"
-checksum-file = "gh_{version}_checksums.txt"
-
-[platform.macos]
-exe-path = "gh_{version}_macOS_{arch}/bin/gh"
-download-file = "gh_{version}_macOS_{arch}.zip"
-checksum-file = "gh_{version}_checksums.txt"
-
-[platform.windows]
-exe-path = "bin/gh.exe"
-download-file = "gh_{version}_windows_{arch}.zip"
-checksum-file = "gh_{version}_checksums.txt"
-
-[install]
-download-url = "https://github.com/cli/cli/releases/download/v{version}/{download_file}"
-
-[install.arch]
-aarch64 = "arm64"
-x86_64 = "amd64"
-x86 = "386"
+[metadata]
+name = "GitHub CLI"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/cli/cli"
+git_url = "https://github.com/cli/cli"
+
+[install]
+download_url = "https://github.com/cli/cli/releases/download/v{version}/{download_name}"
+
+[platform.linux]
+download_name = "gh_{version}_linux_{arch}.tar.gz"
+checksum_name = "gh_{version}_checksums.txt"
+exe_path = "gh_{version}_linux_{arch}/bin/gh"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.macos]
+download_name = "gh_{version}_macOS_{arch}.zip"
+checksum_name = "gh_{version}_checksums.txt"
+exe_path = "gh_{version}_macOS_{arch}/bin/gh"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.windows]
+download_name = "gh_{version}_windows_{arch}.zip"
+checksum_name = "gh_{version}_checksums.txt"
+exe_path = "bin/gh.exe"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }

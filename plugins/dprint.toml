@@ -1,28 +1,32 @@
-name = "dprint"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Pluggable code formatter for multiple languages"
+repository_url = "https://github.com/dprint/dprint"
 
 [metadata]
-self-upgrade-commands = ["upgrade"]
+name = "dprint"
+type = "command-line"
+self_upgrade_commands = ["upgrade"]
 
 [resolve]
-git-url = "https://github.com/dprint/dprint"
-
-[platform.linux]
-download-file = "dprint-{arch}-unknown-linux-{libc}.zip"
-checksum-file = "SHASUMS256.txt"
-bin-path = "dprint"
-
-[platform.macos]
-download-file = "dprint-{arch}-apple-darwin.zip"
-checksum-file = "SHASUMS256.txt"
-bin-path = "dprint"
-
-[platform.windows]
-download-file = "dprint-{arch}-pc-windows-msvc.zip"
-checksum-file = "SHASUMS256.txt"
-bin-path = "dprint.exe"
+git_url = "https://github.com/dprint/dprint"
 
 [install]
-download-url = "https://github.com/dprint/dprint/releases/download/{version}/{download_file}"
-checksum-url = "https://github.com/dprint/dprint/releases/download/{version}/{checksum_file}"
+download_url = "https://github.com/dprint/dprint/releases/download/{version}/{download_name}"
+checksum_url = "https://github.com/dprint/dprint/releases/download/{version}/{checksum_name}"
+
+[platform.linux]
+download_name = "dprint-{arch}-unknown-linux-{libc}.zip"
+checksum_name = "SHASUMS256.txt"
+exe_path = "dprint"
+
+[platform.macos]
+download_name = "dprint-{arch}-apple-darwin.zip"
+checksum_name = "SHASUMS256.txt"
+exe_path = "dprint"
+
+[platform.windows]
+download_name = "dprint-{arch}-pc-windows-msvc.zip"
+checksum_name = "SHASUMS256.txt"
+exe_path = "dprint.exe"

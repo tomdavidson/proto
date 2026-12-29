@@ -1,12 +1,9 @@
 #!/usr/bin/env bun
 // scripts/build-jsonld.ts
 
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { basename, extname, join, resolve } from 'node:path'
-import { parse as parseTOML } from 'smol-toml'
-import YAML from 'yaml'
-
-type Raw = Record<string, unknown>
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { type LoadedPlugin, loadPlugins, normalize } from './lib/manifest'
 
 type Plugin = {
   id: string
@@ -15,11 +12,14 @@ type Plugin = {
   pluginType: string
   url: string
   pluginFile: string
+  schemaUrl: string
   projectUrl?: string
   platforms: string[]
   versionSource: string
   hasPackages: boolean
   addCommand: string
+  formatVersion: string
+  minProtoVersion: string
 }
 
 const DEFAULT_OSES = ['Linux', 'macOS', 'Windows']
@@ -39,40 +39,8 @@ const OS_MAP: Record<string, string> = {
   android: 'Android',
 }
 
-const PLUGIN_EXTENSIONS = new Set(['.toml', '.json', '.yaml', '.yml'])
-
-const isObject = (value: unknown): value is Raw =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-const get = <T = unknown>(obj: Raw, ...keys: string[]): T | undefined => {
-  for (const key of keys) {
-    if (key in obj) return obj[key] as T
-  }
-
-  return undefined
-}
-
+// Drops undefined fields, so optional entry fields are omitted, not null.
 const clean = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
-
-const normalizePluginType = (value: unknown) => {
-  switch (value) {
-    case 'language':
-      return 'proto:language'
-    case 'dependency-manager':
-    case 'package-manager':
-      return 'proto:dependency-manager'
-    case 'cli':
-    default:
-      return 'proto:cli'
-  }
-}
-
-const detectVersionSource = (resolveBlock: Raw) => {
-  if (get(resolveBlock, 'git-url', 'gitUrl')) return 'proto:git'
-  if (get(resolveBlock, 'manifest-url', 'manifestUrl')) return 'proto:manifest'
-  if (get(resolveBlock, 'versions')) return 'proto:static'
-  return 'proto:unknown'
-}
 
 const OS_ORDER = [
   'Linux',
@@ -89,52 +57,41 @@ const OS_ORDER = [
   'AIX',
 ]
 
-const toPlatforms = (platform: Raw) =>
-  Object.keys(platform).map(key => OS_MAP[key] ?? key).sort((a, b) => {
+const toPlatforms = (keys: string[]) =>
+  keys.map(key => OS_MAP[key] ?? key).sort((a, b) => {
     const ai = OS_ORDER.indexOf(a)
     const bi = OS_ORDER.indexOf(b)
     return (ai === -1 ? Number.MAX_SAFE_INTEGER : ai) - (bi === -1 ? Number.MAX_SAFE_INTEGER : bi) ||
       a.localeCompare(b)
   })
 
-const parsePluginFile = (file: string, text: string): Raw => {
-  const extension = extname(file).toLowerCase()
-
-  switch (extension) {
-    case '.toml':
-      return parseTOML(text) as Raw
-    case '.json':
-      return JSON.parse(text) as Raw
-    case '.yaml':
-    case '.yml':
-      return YAML.parse(text) as Raw
-    default:
-      throw new Error(`Unsupported plugin format: ${file}`)
-  }
-}
-
-const toPlugin = (baseUrl: string) => (file: string, raw: Raw): Plugin => {
-  const id = basename(file, extname(file))
+const toPlugin = (baseUrl: string, schemaUrl: string) => (loaded: LoadedPlugin): Plugin => {
+  const { id, file } = loaded
   const fileUrl = `${baseUrl}/${file}`
-  const platform = isObject(raw.platform) ? raw.platform : {}
-  const resolveBlock = isObject(raw.resolve) ? raw.resolve : {}
+  const fields = normalize(loaded.raw, loaded.companion)
+
+  if (fields.name === '') throw new Error(`${id}: plugin has no name (${file})`)
+  if (fields.description === '') throw new Error(`${id}: plugin has no description (${file})`)
 
   return {
     id,
-    name: (get<string>(raw, 'name') ?? id).trim(),
-    description: (get<string>(raw, 'description') ?? '').trim(),
-    pluginType: normalizePluginType(get(raw, 'type')),
+    name: fields.name,
+    description: fields.description,
+    pluginType: fields.pluginType,
     url: fileUrl,
     pluginFile: fileUrl,
-    projectUrl: get<string>(resolveBlock, 'git-url', 'gitUrl'),
-    platforms: toPlatforms(platform),
-    versionSource: detectVersionSource(resolveBlock),
-    hasPackages: isObject(raw.packages),
+    schemaUrl,
+    projectUrl: fields.projectUrl,
+    platforms: toPlatforms(fields.platforms),
+    versionSource: fields.versionSource,
+    hasPackages: fields.hasPackages,
     addCommand: `proto plugin add ${id} "${fileUrl}"\nproto install --pin -c local ${id} latest`,
+    formatVersion: fields.formatVersion,
+    minProtoVersion: fields.minProtoVersion,
   }
 }
 
-const toPluginEntry = (repoUrl: string, schemaUrl: string) => (plugin: Plugin) =>
+const toPluginEntry = (repoUrl: string) => (plugin: Plugin) =>
   clean({
     '@type': 'proto:PluginEntry',
     '@id': `${plugin.url}#${plugin.id}`,
@@ -145,13 +102,15 @@ const toPluginEntry = (repoUrl: string, schemaUrl: string) => (plugin: Plugin) =
     url: plugin.url,
     downloadUrl: plugin.url,
     pluginFile: plugin.pluginFile,
-    conformsTo: schemaUrl,
+    conformsTo: plugin.schemaUrl,
     codeRepository: repoUrl,
     projectUrl: plugin.projectUrl,
     operatingSystem: plugin.platforms.length ? plugin.platforms : DEFAULT_OSES,
     versionSource: plugin.versionSource,
     hasPackages: plugin.hasPackages,
     addCommand: plugin.addCommand,
+    formatVersion: plugin.formatVersion,
+    minProtoVersion: plugin.minProtoVersion,
   })
 
 const toCatalog = (
@@ -173,11 +132,12 @@ const toCatalog = (
     conformsTo: schemaUrl,
     isBasedOn: vocabUrl,
     dateModified: new Date().toISOString(),
-    plugins: plugins.map(toPluginEntry(repoUrl, schemaUrl)),
+    plugins: plugins.map(toPluginEntry(repoUrl)),
   })
 
 const root = resolve(import.meta.dir, '..')
 const pluginsDir = join(root, 'plugins')
+const catalogDir = join(root, 'catalog')
 const outDir = join(root, 'site')
 
 const baseUrl = (process.env.BASE_URL ?? 'https://tomdavidson.github.io/proto').replace(/\/+$/, '')
@@ -187,14 +147,7 @@ const schemaUrl = `${baseUrl}/schema/proto-plugin.schema.json`
 const contextUrl = `${baseUrl}/schema/context.jsonld`
 const vocabUrl = `${baseUrl}/schema/vocab.jsonld`
 
-const files = (await readdir(pluginsDir)).filter(file => PLUGIN_EXTENSIONS.has(extname(file).toLowerCase()))
-  .sort()
-
-const plugins = await Promise.all(files.map(async file => {
-  const text = await readFile(join(pluginsDir, file), 'utf8')
-  const raw = parsePluginFile(file, text)
-  return toPlugin(baseUrl)(file, raw)
-}))
+const plugins = (await loadPlugins(pluginsDir, catalogDir)).map(toPlugin(baseUrl, schemaUrl))
 
 await mkdir(outDir, { recursive: true })
 await writeFile(

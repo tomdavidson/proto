@@ -1,52 +1,90 @@
 # A TOML plugin for age:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 # https://github.com/FiloSottile/age
 
-name = "age"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Simple, modern file encryption tool with small explicit keys."
+repository_url = "https://github.com/FiloSottile/age"
 
-[platform.linux]
-download-file = "age-v{version}-linux-{arch}.tar.gz"
-archive-prefix = "age"
-
-[platform.macos]
-download-file = "age-v{version}-darwin-{arch}.tar.gz"
-archive-prefix = "age"
-
-[platform.windows]
-download-file = "age-v{version}-windows-{arch}.zip"
-archive-prefix = "age"
-
-[install]
-download-url = "https://github.com/FiloSottile/age/releases/download/v{version}/{download_file}"
-
-[install.arch]
-aarch64 = "arm64"
-x86_64 = "amd64"
-arm = "arm"
-
-[install.exes.age]
-exe-path = "age"
-primary = true
-
-[install.exes.age-keygen]
-exe-path = "age-keygen"
-
-[install.exes.age-inspect]
-exe-path = "age-inspect"
-
-[install.exes.age-plugin-batchpass]
-exe-path = "age-plugin-batchpass"
-
-[install.exes.age-plugin-pq]
-exe-path = "age-plugin-pq"
-
-[install.exes.age-plugin-tag]
-exe-path = "age-plugin-tag"
-
-[install.exes.age-plugin-tagpq]
-exe-path = "age-plugin-tagpq"
+[metadata]
+name = "age"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/FiloSottile/age"
+git_url = "https://github.com/FiloSottile/age"
+
+[install]
+download_url = "https://github.com/FiloSottile/age/releases/download/v{version}/{download_name}"
+archive_prefix = "age"
+
+# proto's own names for {arch} are x86_64 and aarch64, so both are mapped.
+[platform.linux]
+download_name = "age-v{version}-linux-{arch}.tar.gz"
+archs = ["x64", "arm64", "arm"]
+arch = { x64 = "amd64", arm64 = "arm64" }
+
+[platform.macos]
+download_name = "age-v{version}-darwin-{arch}.tar.gz"
+archs = ["x64", "arm64"]
+arch = { x64 = "amd64", arm64 = "arm64" }
+
+[platform.windows]
+download_name = "age-v{version}-windows-{arch}.zip"
+archs = ["x64"]
+arch = { x64 = "amd64", arm64 = "arm64" }
+
+[locate.exes.age]
+exe_path = "age"
+primary = true
+
+[locate.exes.age-keygen]
+exe_path = "age-keygen"
+
+# An override replaces the whole exes table, so each range restates every executable.
+# 1.3.0 added age-inspect and age-plugin-batchpass.
+[[overrides]]
+range = ">=1.3.0"
+
+[overrides.locate.exes.age]
+exe_path = "age"
+primary = true
+
+[overrides.locate.exes.age-keygen]
+exe_path = "age-keygen"
+
+[overrides.locate.exes.age-inspect]
+exe_path = "age-inspect"
+
+[overrides.locate.exes.age-plugin-batchpass]
+exe_path = "age-plugin-batchpass"
+
+# 1.3.2 added the pq, tag and tagpq plugins, and Windows arm64.
+[[overrides]]
+range = ">=1.3.2"
+
+[overrides.platform.windows]
+archs = ["x64", "arm64"]
+
+[overrides.locate.exes.age]
+exe_path = "age"
+primary = true
+
+[overrides.locate.exes.age-keygen]
+exe_path = "age-keygen"
+
+[overrides.locate.exes.age-inspect]
+exe_path = "age-inspect"
+
+[overrides.locate.exes.age-plugin-batchpass]
+exe_path = "age-plugin-batchpass"
+
+[overrides.locate.exes.age-plugin-pq]
+exe_path = "age-plugin-pq"
+
+[overrides.locate.exes.age-plugin-tag]
+exe_path = "age-plugin-tag"
+
+[overrides.locate.exes.age-plugin-tagpq]
+exe_path = "age-plugin-tagpq"

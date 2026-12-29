@@ -1,29 +1,35 @@
 # A TOML plugin for protoc:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 # https://github.com/protocolbuffers/protobuf
 
-name = "protoc"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Protocol Buffers compiler for generating language bindings"
+repository_url = "https://github.com/protocolbuffers/protobuf"
 
-[platform.macos]
-download-file = "protoc-{versionMajorMinor}-osx-{arch}.zip"
-
-[platform.linux]
-download-file = "protoc-{versionMajorMinor}-linux-{arch}.zip"
-
-[platform.windows]
-download-file = "protoc-{versionMajorMinor}-win64.zip"
-
-[install]
-download-url = "https://github.com/protocolbuffers/protobuf/releases/download/v{versionMajorMinor}/{download_file}"
-
-[install.primary]
-exe-path = "bin/protoc"
-
-[install.arch]
-aarch64 = "aarch_64"
+[metadata]
+name = "protoc"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/protocolbuffers/protobuf"
-version-pattern = "v(?<major>\\d+)\\.(?<minor>\\d+)$"
+git_url = "https://github.com/protocolbuffers/protobuf"
+version_pattern = "v(?<major>\\d+)\\.(?<minor>\\d+)$"
+
+[install]
+download_url = "https://github.com/protocolbuffers/protobuf/releases/download/v{versionMajorMinor}/{download_name}"
+
+[platform.linux]
+download_name = "protoc-{versionMajorMinor}-linux-{arch}.zip"
+arch = { arm64 = "aarch_64" }
+
+[platform.macos]
+download_name = "protoc-{versionMajorMinor}-osx-{arch}.zip"
+arch = { arm64 = "aarch_64" }
+
+[platform.windows]
+download_name = "protoc-{versionMajorMinor}-win64.zip"
+
+[locate.exes.protoc]
+exe_path = "bin/protoc"
+primary = true

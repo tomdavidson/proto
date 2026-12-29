@@ -52,7 +52,7 @@ while IFS= read -r path; do
   [ -z "$path" ] && continue
   ids+="$(strip_ext "$path")"$'\n'
 done < <(git diff --name-only --diff-filter=ACMRT "$base"..HEAD -- \
-  'plugins/*.toml' 'plugins/*.json' 'plugins/*.yaml' 'plugins/*.yml')
+  'plugins/*.toml' 'plugins/*.json' 'plugins/*.yaml' 'plugins/*.yml' 'catalog/*.toml')
 
 # Fallback: test all plugins if diff finds nothing
 if [ -z "$(printf '%s' "$ids" | tr -d '[:space:]')" ]; then

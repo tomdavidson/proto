@@ -58,6 +58,8 @@
     "pluginFile": {
       "@id": "proto:pluginFile",
       "@type": "@id"
-    }
+    },
+    "formatVersion": "proto:formatVersion",
+    "minProtoVersion": "proto:minProtoVersion"
   }
 }

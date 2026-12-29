@@ -1,29 +1,34 @@
-name = "vale"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Markup-aware linter for prose"
+repository_url = "https://github.com/errata-ai/vale"
+
+[metadata]
+name = "vale"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/errata-ai/vale"
-
-[platform.linux]
-exe-path = "vale"
-download-file = "vale_{version}_Linux_{arch}.tar.gz"
-checksum-file = "vale_{version}_checksums.txt"
-
-[platform.macos]
-exe-path = "vale"
-download-file = "vale_{version}_macOS_{arch}.tar.gz"
-checksum-file = "vale_{version}_checksums.txt"
-
-[platform.windows]
-exe-path = "vale.exe"
-download-file = "vale_{version}_Windows_{arch}.tar.gz"
-checksum-file = "vale_{version}_checksums.txt"
+git_url = "https://github.com/errata-ai/vale"
 
 [install]
-download-url = "https://github.com/errata-ai/vale/releases/download/v{version}/{download_file}"
-checksum-url = "https://github.com/errata-ai/vale/releases/download/v{version}/{checksum_file}"
+download_url = "https://github.com/errata-ai/vale/releases/download/v{version}/{download_name}"
+checksum_url = "https://github.com/errata-ai/vale/releases/download/v{version}/{checksum_name}"
 
-[install.arch]
-aarch64 = "arm64"
-x86_64 = "64-bit"
+[platform.linux]
+download_name = "vale_{version}_Linux_{arch}.tar.gz"
+checksum_name = "vale_{version}_checksums.txt"
+exe_path = "vale"
+arch = { x64 = "64-bit", arm64 = "arm64" }
+
+[platform.macos]
+download_name = "vale_{version}_macOS_{arch}.tar.gz"
+checksum_name = "vale_{version}_checksums.txt"
+exe_path = "vale"
+arch = { x64 = "64-bit", arm64 = "arm64" }
+
+[platform.windows]
+download_name = "vale_{version}_Windows_{arch}.tar.gz"
+checksum_name = "vale_{version}_checksums.txt"
+exe_path = "vale.exe"
+arch = { x64 = "64-bit", arm64 = "arm64" }

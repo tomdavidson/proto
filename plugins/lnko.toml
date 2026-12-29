@@ -1,31 +1,36 @@
 # A TOML plugin for lnko:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 # https://github.com/luanvil/lnko
 
-name = "lnko"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Symlink manager for dotfiles and configuration"
+repository_url = "https://github.com/luanvil/lnko"
 
-[platform.linux]
-download-file = "lnko-linux_{arch}"
-checksum-file = "checksums.txt"
-
-[platform.macos]
-download-file = "lnko-darwin_{arch}"
-checksum-file = "checksums.txt"
-
-[platform.windows]
-download-file = "lnko-windows_{arch}.exe"
-checksum-file = "checksums.txt"
-
-[install]
-download-url = "https://github.com/luanvil/lnko/releases/download/v{version}/{download_file}"
-checksum-url = "https://github.com/luanvil/lnko/releases/download/v{version}/checksums.txt"
-
-[install.arch]
-aarch64 = "arm64"
-x86_64 = "x86_64"
+[metadata]
+name = "lnko"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/luanvil/lnko"
-git-tag-pattern = "^v?(\\d+\\.\\d+\\.\\d+)$"
+git_url = "https://github.com/luanvil/lnko"
+git_tag_pattern = "^v?(\\d+\\.\\d+\\.\\d+)$"
+
+[install]
+download_url = "https://github.com/luanvil/lnko/releases/download/v{version}/{download_name}"
+checksum_url = "https://github.com/luanvil/lnko/releases/download/v{version}/checksums.txt"
+
+[platform.linux]
+download_name = "lnko-linux_{arch}"
+checksum_name = "checksums.txt"
+arch = { arm64 = "arm64" }
+
+[platform.macos]
+download_name = "lnko-darwin_{arch}"
+checksum_name = "checksums.txt"
+arch = { arm64 = "arm64" }
+
+[platform.windows]
+download_name = "lnko-windows_{arch}.exe"
+checksum_name = "checksums.txt"
+arch = { arm64 = "arm64" }

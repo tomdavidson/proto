@@ -1,30 +1,429 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://json.schemastore.org/proto-plugin.json",
-  "title": "proto non-WASM plugin",
-  "description": "Schema for proto (moonrepo) non-WASM plugin files. Used by the proto plugin catalog website and suitable for SchemaStore publication.",
+  "$id": "https://tomdavidson.github.io/proto/schema/proto-plugin.schema.json",
+  "title": "proto non-WASM plugin, format v2",
+  "description": "Schema for proto (moonrepo) non-WASM plugin files that set format = \"2\". Needs proto 0.63 or later.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "name",
-    "type",
-    "description"
+    "format",
+    "plugin",
+    "metadata",
+    "install"
   ],
   "properties": {
-    "name": {
-      "type": "string",
-      "minLength": 1,
-      "description": "Human-readable name of the tool."
-    },
-    "type": {
-      "description": "Category of tool this plugin represents.",
-      "type": "string",
+    "format": {
+      "description": "Selects format v2.",
       "enum": [
-        "language",
-        "dependency-manager",
-        "package-manager",
-        "cli"
+        "2",
+        2
       ]
+    },
+    "plugin": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/plugin"
+        },
+        {
+          "required": [
+            "description"
+          ]
+        }
+      ]
+    },
+    "metadata": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/metadata"
+        },
+        {
+          "required": [
+            "name",
+            "type"
+          ]
+        }
+      ]
+    },
+    "detect": {
+      "$ref": "#/$defs/detect"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "resolve": {
+      "$ref": "#/$defs/resolve"
+    },
+    "install": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/install"
+        },
+        {
+          "required": [
+            "download_url"
+          ]
+        }
+      ]
+    },
+    "locate": {
+      "$ref": "#/$defs/locate"
+    },
+    "platform": {
+      "$ref": "#/$defs/platform"
+    },
+    "overrides": {
+      "type": "array",
+      "description": "Version-specific overrides. Every override whose range matches the version applies, in file order, and later ones win.",
+      "items": {
+        "$ref": "#/$defs/override"
+      }
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "resolve"
+      ],
+      "properties": {
+        "resolve": {
+          "required": [
+            "git_url"
+          ]
+        }
+      }
+    },
+    {
+      "required": [
+        "resolve"
+      ],
+      "properties": {
+        "resolve": {
+          "required": [
+            "index_url"
+          ]
+        }
+      }
+    },
+    {
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "required": [
+            "versions"
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "plugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "Human-readable description of the tool.",
+          "minLength": 1
+        },
+        "repository_url": {
+          "type": "string",
+          "description": "URL of the tool's source repository.",
+          "format": "uri"
+        },
+        "homepage_url": {
+          "type": "string",
+          "description": "URL of the tool's homepage.",
+          "format": "uri"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Tool metadata. Other fields are allowed.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Human-readable name of the tool.",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "description": "Category of tool this plugin represents.",
+          "enum": [
+            "command-line",
+            "language",
+            "dependency-manager",
+            "version-manager"
+          ]
+        }
+      }
+    },
+    "detect": {
+      "type": "object",
+      "description": "Version detection. Other fields are allowed.",
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Files whose contents are treated as the version string."
+        },
+        "ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Paths to ignore when detecting a version."
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "description": "Static version data. Other fields are allowed.",
+      "properties": {
+        "versions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Explicit list of known versions."
+        },
+        "aliases": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Mapping of alias name to version spec."
+        },
+        "latest": {
+          "type": "string",
+          "description": "The version the latest alias points to."
+        }
+      }
+    },
+    "resolve": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "git_url": {
+          "type": "string",
+          "description": "Git repository whose tags are the available versions.",
+          "format": "uri"
+        },
+        "git_tag_pattern": {
+          "type": "string",
+          "description": "Regex that extracts the version from a git tag."
+        },
+        "index_url": {
+          "type": "string",
+          "description": "URL of a JSON index of versions. Named manifest-url in format v1.",
+          "format": "uri"
+        },
+        "index_version_key": {
+          "type": "string",
+          "description": "Key of the version field in each index entry."
+        },
+        "version_pattern": {
+          "type": "string",
+          "description": "Regex with named groups (major, minor, patch, pre, build) used to parse versions."
+        }
+      }
+    },
+    "install": {
+      "type": "object",
+      "description": "Download and checksum settings. Other fields are allowed.",
+      "properties": {
+        "download_url": {
+          "type": "string",
+          "description": "URL of the file to download. Supports tokens such as {version} and {download_name}.",
+          "minLength": 1
+        },
+        "download_name": {
+          "type": "string",
+          "description": "Name of the file to download, when it is the same on every platform."
+        },
+        "checksum_url": {
+          "type": "string",
+          "description": "URL of the checksum file."
+        },
+        "checksum_name": {
+          "type": "string",
+          "description": "Name of the checksum file."
+        },
+        "checksum_public_key": {
+          "type": "string",
+          "description": "Public key for .minisig checksum verification."
+        },
+        "archive_prefix": {
+          "type": "string",
+          "description": "Folder inside the archive that contains the tool; stripped on unpack."
+        },
+        "http_headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "HTTP headers sent with the download request."
+        }
+      }
+    },
+    "executable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exe_path": {
+          "type": "string",
+          "description": "Path to the executable, relative to the installed tool directory."
+        },
+        "exe_link_path": {
+          "type": "string",
+          "description": "Path to link in the bin directory, when it differs from exe_path."
+        },
+        "no_bin": {
+          "type": "boolean",
+          "description": "Do not link this executable into the bin directory."
+        },
+        "no_shim": {
+          "type": "boolean",
+          "description": "Do not create a shim for this executable."
+        },
+        "parent_exe_args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Arguments passed to the parent executable."
+        },
+        "parent_exe_name": {
+          "type": "string",
+          "description": "Parent executable required to run this one (for example node for a .js file)."
+        },
+        "primary": {
+          "type": "boolean",
+          "description": "Marks the tool's main executable."
+        },
+        "shim_before_args": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "shim_after_args": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "shim_env_vars": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "update_perms": {
+          "type": "boolean",
+          "description": "Make the file executable after install."
+        }
+      }
+    },
+    "locate": {
+      "type": "object",
+      "description": "Where the executables are after install. Other fields are allowed.",
+      "properties": {
+        "exes": {
+          "type": "object",
+          "description": "Map of executable name to executable config. An override's exes replaces this whole table.",
+          "additionalProperties": {
+            "$ref": "#/$defs/executable"
+          }
+        },
+        "exes_dirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Directories of executables, relative to the installed tool directory."
+        },
+        "globals_lookup_dirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Directories where global binaries are stored. Supports $ENV_VAR interpolation."
+        },
+        "globals_prefix": {
+          "type": "string",
+          "description": "Prefix applied to global package names."
+        }
+      }
+    },
+    "platformMapper": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "download_name": {
+          "type": "string",
+          "description": "Name of the file to download. Supports {version}, {arch}, {os}, {libc} tokens."
+        },
+        "checksum_name": {
+          "type": "string",
+          "description": "Name of the checksum file to verify the downloaded file with."
+        },
+        "archive_prefix": {
+          "type": "string",
+          "description": "Folder inside the archive that contains the tool; stripped on unpack."
+        },
+        "archs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "description": "Architectures supported on this platform, as proto arch names (x64, arm64, arm, ...). proto validates the names at install."
+        },
+        "arch": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Mapping of proto arch names to custom {arch} token values, for this platform."
+        },
+        "libc": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Mapping of libc names to custom {libc} token values, for this platform."
+        },
+        "exe_path": {
+          "type": "string",
+          "description": "Path to the main executable within the archive (without the prefix)."
+        },
+        "exes_dirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Directories of executables, relative to the installed tool directory."
+        }
+      }
     },
     "platform": {
       "description": "Per-OS platform variations. Keys are Rust OS strings.",
@@ -51,488 +450,29 @@
         }
       }
     },
-    "install": {
-      "$ref": "#/$defs/install"
-    },
-    "packages": {
-      "$ref": "#/$defs/packages"
-    },
-    "resolve": {
-      "$ref": "#/$defs/resolve"
-    },
-    "detect": {
-      "$ref": "#/$defs/detect"
-    },
-    "metadata": {
-      "$ref": "#/$defs/metadata"
-    },
-    "description": {
-      "type": "string",
-      "minLength": 1,
-      "description": "Human-readable description of the tool. Required by this catalog and website."
-    }
-  },
-  "$defs": {
-    "hostArch": {
-      "type": "string",
-      "description": "Rust HostArch name.",
-      "enum": [
-        "x86",
-        "x86_64",
-        "arm",
-        "aarch64",
-        "loongarch64",
-        "mips",
-        "mips64",
-        "powerpc",
-        "powerpc64",
-        "riscv64",
-        "s390x",
-        "sparc64"
-      ]
-    },
-    "hostLibc": {
-      "type": "string",
-      "enum": [
-        "gnu",
-        "musl",
-        "unknown"
-      ]
-    },
-    "platformMapper": {
+    "override": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "download-file"
+        "range"
       ],
       "properties": {
-        "archs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/hostArch"
-          },
-          "uniqueItems": true,
-          "description": "Architectures supported for this platform. If omitted, all archs are supported."
-        },
-        "archive-prefix": {
+        "range": {
           "type": "string",
-          "description": "Folder inside the archive that contains the tool; stripped on unpack."
+          "description": "Version range this override applies to (for example >=1.3.0), or canary.",
+          "minLength": 1
         },
-        "archivePrefix": {
-          "type": "string",
-          "description": "Folder inside the archive that contains the tool; stripped on unpack."
+        "resolve": {
+          "$ref": "#/$defs/resolve"
         },
-        "checksum-file": {
-          "type": "string",
-          "description": "Name of the checksum file to verify the downloaded file with."
+        "install": {
+          "$ref": "#/$defs/install"
         },
-        "checksumFile": {
-          "type": "string",
-          "description": "Name of the checksum file to verify the downloaded file with."
+        "locate": {
+          "$ref": "#/$defs/locate"
         },
-        "download-file": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Name of the file to download. Supports {version}, {arch}, {os}, {libc} tokens."
-        },
-        "downloadFile": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Name of the file to download. Supports {version}, {arch}, {os}, {libc} tokens."
-        },
-        "exes-dir": {
-          "type": "string",
-          "description": "Relative path to a directory of pre-installed executables."
-        },
-        "exesDir": {
-          "type": "string",
-          "description": "Relative path to a directory of pre-installed executables."
-        },
-        "exe-path": {
-          "type": "string",
-          "description": "Path to the main executable within the archive (without the prefix)."
-        },
-        "exePath": {
-          "type": "string",
-          "description": "Path to the main executable within the archive (without the prefix)."
-        },
-        "bin-path": {
-          "deprecated": true,
-          "type": "string",
-          "description": "Deprecated: use exe-path."
-        },
-        "binPath": {
-          "deprecated": true,
-          "type": "string",
-          "description": "Deprecated: use exe-path."
-        }
-      }
-    },
-    "executable": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "exe-path": {
-          "type": "string"
-        },
-        "exePath": {
-          "type": "string"
-        },
-        "exe-link-path": {
-          "type": "string"
-        },
-        "exeLinkPath": {
-          "type": "string"
-        },
-        "no-bin": {
-          "type": "boolean",
-          "default": false
-        },
-        "noBin": {
-          "type": "boolean",
-          "default": false
-        },
-        "no-shim": {
-          "type": "boolean",
-          "default": false
-        },
-        "noShim": {
-          "type": "boolean",
-          "default": false
-        },
-        "primary": {
-          "type": "boolean",
-          "description": "Marks this as the primary executable when using install.exes."
-        },
-        "parent-exe-name": {
-          "type": "string",
-          "description": "Parent executable required to run this exe (e.g. 'node' for .js)."
-        },
-        "parentExeName": {
-          "type": "string",
-          "description": "Parent executable required to run this exe (e.g. 'node' for .js)."
-        },
-        "shim-before-args": {
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          ]
-        },
-        "shimBeforeArgs": {
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          ]
-        },
-        "shim-after-args": {
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          ]
-        },
-        "shimAfterArgs": {
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          ]
-        },
-        "shim-env-vars": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "shimEnvVars": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
-        }
-      }
-    },
-    "install": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "arch": {
-          "type": "object",
-          "description": "Mapping of Rust ARCH strings to custom {arch} token values.",
-          "propertyNames": {
-            "$ref": "#/$defs/hostArch"
-          },
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "exe-path": {
-          "type": "string",
-          "description": "Path to the primary executable relative to the installed tool directory. Supported as a shorthand in existing catalog plugins."
-        },
-        "exePath": {
-          "type": "string",
-          "description": "Path to the primary executable relative to the installed tool directory. JSON/YAML alias."
-        },
-        "libc": {
-          "type": "object",
-          "description": "Mapping of custom values for the {libc} token.",
-          "propertyNames": {
-            "$ref": "#/$defs/hostLibc"
-          },
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "checksum-public-key": {
-          "type": "string",
-          "description": "Public key for .minisig checksum verification."
-        },
-        "checksumPublicKey": {
-          "type": "string",
-          "description": "Public key for .minisig checksum verification."
-        },
-        "checksum-url": {
-          "type": "string",
-          "format": "uri"
-        },
-        "checksumUrl": {
-          "type": "string",
-          "format": "uri"
-        },
-        "checksum-url-canary": {
-          "type": "string",
-          "format": "uri"
-        },
-        "checksumUrlCanary": {
-          "type": "string",
-          "format": "uri"
-        },
-        "download-url": {
-          "type": "string",
-          "format": "uri"
-        },
-        "downloadUrl": {
-          "type": "string",
-          "format": "uri"
-        },
-        "download-url-canary": {
-          "type": "string",
-          "format": "uri"
-        },
-        "downloadUrlCanary": {
-          "type": "string",
-          "format": "uri"
-        },
-        "primary": {
-          "$ref": "#/$defs/executable"
-        },
-        "secondary": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/executable"
-          }
-        },
-        "exes": {
-          "type": "object",
-          "minProperties": 1,
-          "additionalProperties": {
-            "$ref": "#/$defs/executable"
-          },
-          "description": "Map of executable name to executable config. Newer model for multi-exe tools."
-        },
-        "no-bin": {
-          "type": "boolean"
-        },
-        "noBin": {
-          "type": "boolean"
-        },
-        "no-shim": {
-          "type": "boolean"
-        },
-        "noShim": {
-          "type": "boolean"
-        },
-        "unpack": {
-          "type": "boolean",
-          "description": "Catalog-supported extension controlling unpack behavior for downloaded assets."
-        }
-      }
-    },
-    "packages": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "globals-lookup-dirs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Directories where global binaries are stored. Supports $ENV_VAR interpolation."
-        },
-        "globalsLookupDirs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Directories where global binaries are stored. Supports $ENV_VAR interpolation."
-        },
-        "globals-prefix": {
-          "type": "string",
-          "description": "Prefix applied to global package names (e.g. 'cargo-')."
-        },
-        "globalsPrefix": {
-          "type": "string",
-          "description": "Prefix applied to global package names (e.g. 'cargo-')."
-        }
-      }
-    },
-    "resolve": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "aliases": {
-          "type": "object",
-          "description": "Mapping of alias name to version spec.",
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "versions": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Explicit list of known versions."
-        },
-        "version-pattern": {
-          "type": "string",
-          "description": "Rust regex with named groups (major|year, minor|month, patch|day, pre, build) used to parse versions."
-        },
-        "versionPattern": {
-          "type": "string",
-          "description": "Rust regex with named groups (major|year, minor|month, patch|day, pre, build) used to parse versions."
-        },
-        "manifest-url": {
-          "type": "string",
-          "format": "uri"
-        },
-        "manifestUrl": {
-          "type": "string",
-          "format": "uri"
-        },
-        "manifest-version-key": {
-          "type": "string",
-          "default": "version"
-        },
-        "manifestVersionKey": {
-          "type": "string",
-          "default": "version"
-        },
-        "git-url": {
-          "type": "string",
-          "format": "uri"
-        },
-        "gitUrl": {
-          "type": "string",
-          "format": "uri"
-        },
-        "git-tag-pattern": {
-          "type": "string"
-        },
-        "gitTagPattern": {
-          "type": "string"
-        }
-      },
-      "anyOf": [
-        {
-          "required": [
-            "git-url"
-          ]
-        },
-        {
-          "required": [
-            "gitUrl"
-          ]
-        },
-        {
-          "required": [
-            "manifest-url"
-          ]
-        },
-        {
-          "required": [
-            "manifestUrl"
-          ]
-        },
-        {
-          "required": [
-            "versions"
-          ]
-        }
-      ]
-    },
-    "detect": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "version-files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Files whose contents are treated as the version string."
-        },
-        "versionFiles": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Files whose contents are treated as the version string."
-        }
-      }
-    },
-    "metadata": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "self-upgrade-commands": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "selfUpgradeCommands": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
+        "platform": {
+          "$ref": "#/$defs/platform"
         }
       }
     }

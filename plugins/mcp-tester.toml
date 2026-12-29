@@ -1,27 +1,28 @@
 # A TOML plugin for mcp-tester:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 # https://github.com/paiml/rust-mcp-sdk
 
-name = "mcp-tester"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "MCP protocol conformance validator and testing CLI from the paiml rust-mcp-sdk."
+repository_url = "https://github.com/paiml/rust-mcp-sdk"
+
+[metadata]
+name = "mcp-tester"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/paiml/rust-mcp-sdk"
-
-[platform.linux]
-download-file = "mcp-tester-{arch}-unknown-linux-gnu"
-
-[platform.macos]
-download-file = "mcp-tester-{arch}-apple-darwin"
-
-[platform.windows]
-download-file = "mcp-tester-{arch}-pc-windows-msvc.exe"
+git_url = "https://github.com/paiml/rust-mcp-sdk"
 
 [install]
-download-url = "https://github.com/paiml/rust-mcp-sdk/releases/download/v{version}/{download_file}"
-unpack = false
+download_url = "https://github.com/paiml/rust-mcp-sdk/releases/download/v{version}/{download_name}"
 
-[install.arch]
-aarch64 = "aarch64"
-x86_64 = "x86_64"
+[platform.linux]
+download_name = "mcp-tester-{arch}-unknown-linux-gnu"
+
+[platform.macos]
+download_name = "mcp-tester-{arch}-apple-darwin"
+
+[platform.windows]
+download_name = "mcp-tester-{arch}-pc-windows-msvc.exe"

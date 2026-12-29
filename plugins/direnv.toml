@@ -1,29 +1,33 @@
 # A TOML plugin for direnv:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 
-name = "direnv"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Load and unload environment variables per directory"
+repository_url = "https://github.com/direnv/direnv"
 
-[platform.linux]
-download-file = "direnv.linux-{arch}"
-checksum-file = "direnv-checksums.txt"
-
-[platform.macos]
-download-file = "direnv.darwin-{arch}"
-checksum-file = "direnv-checksums.txt"
-
-[platform.windows]
-download-file = "direnv.windows-{arch}.exe"
-checksum-file = "direnv-checksums.txt"
-
-[install]
-download-url = "https://github.com/direnv/direnv/releases/download/v{version}/{download_file}"
-
-[install.arch]
-aarch64 = "arm64"
-x86_64 = "amd64"
-x86 = "386"
+[metadata]
+name = "direnv"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/direnv/direnv"
+git_url = "https://github.com/direnv/direnv"
+
+[install]
+download_url = "https://github.com/direnv/direnv/releases/download/v{version}/{download_name}"
+
+[platform.linux]
+download_name = "direnv.linux-{arch}"
+checksum_name = "direnv-checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.macos]
+download_name = "direnv.darwin-{arch}"
+checksum_name = "direnv-checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.windows]
+download_name = "direnv.windows-{arch}.exe"
+checksum_name = "direnv-checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }

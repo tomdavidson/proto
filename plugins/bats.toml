@@ -1,5 +1,5 @@
 # A TOML plugin for bats:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 # https://github.com/bats-core/bats-core
 #
 # The helper libraries are separate plugins: bats-support, bats-assert, bats-file.
@@ -8,31 +8,37 @@
 # unexpanded and installs each library under a versioned directory, so a static
 # value cannot point at them, and setting one would override the caller's.
 
-name = "Bats"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Bats (Bash Automated Testing System) is a TAP-compliant testing framework for Bash"
+repository_url = "https://github.com/bats-core/bats-core"
 
-[platform.linux]
-archive-prefix = "bats-core-{version}"
-download-file = "v{version}.tar.gz"
-
-[platform.macos]
-archive-prefix = "bats-core-{version}"
-download-file = "v{version}.tar.gz"
-
-[platform.windows]
-archive-prefix = "bats-core-{version}"
-download-file = "v{version}.tar.gz"
-
-[install]
-download-url = "https://github.com/bats-core/bats-core/archive/refs/tags/{download_file}"
-
-[install.exes.bats]
-exe-path = "bin/bats"
-primary = true
-
-[resolve]
-git-url = "https://github.com/bats-core/bats-core"
+[metadata]
+name = "Bats"
+type = "command-line"
 
 [detect]
-version-files = [".bats-version"]
+files = [".bats-version"]
+
+[resolve]
+git_url = "https://github.com/bats-core/bats-core"
+
+[install]
+download_url = "https://github.com/bats-core/bats-core/archive/refs/tags/{download_name}"
+
+[platform.linux]
+download_name = "v{version}.tar.gz"
+archive_prefix = "bats-core-{version}"
+
+[platform.macos]
+download_name = "v{version}.tar.gz"
+archive_prefix = "bats-core-{version}"
+
+[platform.windows]
+download_name = "v{version}.tar.gz"
+archive_prefix = "bats-core-{version}"
+
+[locate.exes.bats]
+exe_path = "bin/bats"
+primary = true

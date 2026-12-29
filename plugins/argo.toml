@@ -1,31 +1,36 @@
 # A TOML plugin for argo:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 
-name = "Argo CLI"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "CLI for Argo Workflows on Kubernetes"
+repository_url = "https://github.com/argoproj/argo-workflows"
 
-[platform.linux]
-exe-path = "argo-linux-{arch}"
-download-file = "argo-linux-{arch}.gz"
-checksum-file = "argo-workflows-cli-checksums.txt"
-
-[platform.macos]
-exe-path = "argo-darwin-{arch}"
-download-file = "argo-darwin-{arch}.gz"
-checksum-file = "argo-workflows-cli-checksums.txt"
-
-[platform.windows]
-exe-path = "argo-windows-{arch}.exe"
-download-file = "argo-windows-{arch}.exe.gz"
-checksum-file = "argo-workflows-cli-checksums.txt"
-
-[install]
-download-url = "https://github.com/argoproj/argo-workflows/releases/download/v{version}/{download_file}"
-
-[install.arch]
-aarch64 = "arm64"
-x86_64 = "amd64"
+[metadata]
+name = "Argo CLI"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/argoproj/argo-workflows"
+git_url = "https://github.com/argoproj/argo-workflows"
+
+[install]
+download_url = "https://github.com/argoproj/argo-workflows/releases/download/v{version}/{download_name}"
+
+[platform.linux]
+download_name = "argo-linux-{arch}.gz"
+checksum_name = "argo-workflows-cli-checksums.txt"
+exe_path = "argo-linux-{arch}"
+arch = { x64 = "amd64", arm64 = "arm64" }
+
+[platform.macos]
+download_name = "argo-darwin-{arch}.gz"
+checksum_name = "argo-workflows-cli-checksums.txt"
+exe_path = "argo-darwin-{arch}"
+arch = { x64 = "amd64", arm64 = "arm64" }
+
+[platform.windows]
+download_name = "argo-windows-{arch}.exe.gz"
+checksum_name = "argo-workflows-cli-checksums.txt"
+exe_path = "argo-windows-{arch}.exe"
+arch = { x64 = "amd64", arm64 = "arm64" }

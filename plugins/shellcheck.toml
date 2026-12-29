@@ -1,24 +1,29 @@
-name = "ShellCheck"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Static analysis tool for shell scripts"
+repository_url = "https://github.com/koalaman/shellcheck"
+
+[metadata]
+name = "ShellCheck"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/koalaman/shellcheck"
-
-[platform.linux]
-download-file = "shellcheck-v{version}.linux.{arch}.tar.xz"
-archive-prefix = "shellcheck-v{version}"
-
-[platform.macos]
-download-file = "shellcheck-v{version}.darwin.{arch}.tar.xz"
-archive-prefix = "shellcheck-v{version}"
-
-[platform.windows]
-download-file = "shellcheck-v{version}.zip"
-archive-prefix = "shellcheck-v{version}"
+git_url = "https://github.com/koalaman/shellcheck"
 
 [install]
-download-url = "https://github.com/koalaman/shellcheck/releases/download/v{version}/{download_file}"
+download_url = "https://github.com/koalaman/shellcheck/releases/download/v{version}/{download_name}"
 
-[install.arch]
-arm = "armv6hf"
+[platform.linux]
+download_name = "shellcheck-v{version}.linux.{arch}.tar.xz"
+archive_prefix = "shellcheck-v{version}"
+arch = { arm = "armv6hf" }
+
+[platform.macos]
+download_name = "shellcheck-v{version}.darwin.{arch}.tar.xz"
+archive_prefix = "shellcheck-v{version}"
+arch = { arm = "armv6hf" }
+
+[platform.windows]
+download_name = "shellcheck-v{version}.zip"
+archive_prefix = "shellcheck-v{version}"

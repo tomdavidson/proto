@@ -1,42 +1,49 @@
-name = "OpenTofu"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Declarative infrastructure as code tool"
+repository_url = "https://github.com/opentofu/opentofu"
 
-[platform.linux]
-checksum-file = "tofu_{version}_SHA256SUMS"
-download-file = "tofu_{version}_{os}_{arch}.tar.gz"
-
-[platform.macos]
-checksum-file = "tofu_{version}_SHA256SUMS"
-download-file = "tofu_{version}_darwin_{arch}.tar.gz"
-
-[platform.freebsd]
-checksum-file = "tofu_{version}_SHA256SUMS"
-download-file = "tofu_{version}_{os}_{arch}.tar.gz"
-
-[platform.openbsd]
-checksum-file = "tofu_{version}_SHA256SUMS"
-download-file = "tofu_{version}_{os}_{arch}.tar.gz"
-
-[platform.solaris]
-checksum-file = "tofu_{version}_SHA256SUMS"
-download-file = "tofu_{version}_{os}_{arch}.tar.gz"
-
-[platform.windows]
-checksum-file = "tofu_{version}_SHA256SUMS"
-download-file = "tofu_{version}_{os}_{arch}.tar.gz"
-
-[install]
-checksum-url = "https://github.com/opentofu/opentofu/releases/download/v{version}/{checksum_file}"
-download-url = "https://github.com/opentofu/opentofu/releases/download/v{version}/{download_file}"
-
-[install.arch]
-x86 = "386"
-x86_64 = "amd64"
-aarch64 = "arm64"
-
-[resolve]
-git-url = "https://github.com/opentofu/opentofu"
+[metadata]
+name = "OpenTofu"
+type = "command-line"
 
 [detect]
-version-files = [".opentofu-version"]
+files = [".opentofu-version"]
+
+[resolve]
+git_url = "https://github.com/opentofu/opentofu"
+
+[install]
+download_url = "https://github.com/opentofu/opentofu/releases/download/v{version}/{download_name}"
+checksum_url = "https://github.com/opentofu/opentofu/releases/download/v{version}/{checksum_name}"
+
+[platform.linux]
+download_name = "tofu_{version}_{os}_{arch}.tar.gz"
+checksum_name = "tofu_{version}_SHA256SUMS"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.macos]
+download_name = "tofu_{version}_darwin_{arch}.tar.gz"
+checksum_name = "tofu_{version}_SHA256SUMS"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.windows]
+download_name = "tofu_{version}_{os}_{arch}.tar.gz"
+checksum_name = "tofu_{version}_SHA256SUMS"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.freebsd]
+download_name = "tofu_{version}_{os}_{arch}.tar.gz"
+checksum_name = "tofu_{version}_SHA256SUMS"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.openbsd]
+download_name = "tofu_{version}_{os}_{arch}.tar.gz"
+checksum_name = "tofu_{version}_SHA256SUMS"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.solaris]
+download_name = "tofu_{version}_{os}_{arch}.tar.gz"
+checksum_name = "tofu_{version}_SHA256SUMS"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }

@@ -6,14 +6,28 @@
 #   ./scripts/schema-check.sh $CHANGED                 # from an env var
 #   bash scripts/schema-check.sh ${{ steps.targets.outputs.ids }}  # from CI step output
 #
+# Every plugin file is checked against the format v2 schema, so a file without
+# format = "2" fails. catalog/<id>.toml is checked too when it exists.
+#
 # Expects to run from the repo root with taplo and jsonschema on PATH.
 set -euo pipefail
 
-SCHEMA_URL="file://$(pwd)/schema/proto-plugin.schema.json"
-SCHEMA_PATH="schema/proto-plugin.schema.json"
+PLUGIN_SCHEMA="schema/proto-plugin.schema.json"
+COMPANION_SCHEMA="schema/catalog-companion.schema.json"
+
+check_toml() {
+  local schema="$1" file="$2" output
+  if output=$(taplo check --schema "file://$(pwd)/$schema" "$file" 2>&1); then
+    echo "  OK: $file ($schema)"
+  else
+    printf '%s\n' "$output"
+    echo "  FAIL: $file ($schema)"
+    return 1
+  fi
+}
 
 if [ $# -gt 0 ]; then
-  targets="$*"
+  targets=$(printf '%s\n' "$@")
 else
   targets=$(for p in plugins/*; do
     [ -f "$p" ] || continue
@@ -23,14 +37,20 @@ else
 fi
 
 files=()
+companions=()
 while IFS= read -r id; do
   [ -z "$id" ] && continue
-  for ext in toml yaml yml; do
+  for ext in toml json yaml yml; do
     [ -f "plugins/$id.$ext" ] && files+=("plugins/$id.$ext")
   done
+  [ -f "catalog/$id.toml" ] && companions+=("catalog/$id.toml")
 done <<< "$targets"
 
 if [ ${#files[@]} -eq 0 ]; then
+  if [ $# -gt 0 ]; then
+    echo "--- schema check: no plugin file matched: $* ---"
+    exit 1
+  fi
   echo "--- schema check: no targets ---"
   exit 0
 fi
@@ -41,23 +61,21 @@ failed=0
 for f in "${files[@]}"; do
   case "$f" in
     *.toml)
-      if taplo check --schema "$SCHEMA_URL" "$f" 2> /dev/null; then
-        echo "  OK: $f"
-      else
-        taplo check --schema "$SCHEMA_URL" "$f"
-        echo "  FAIL: $f"
-        failed=1
-      fi
+      check_toml "$PLUGIN_SCHEMA" "$f" || failed=1
       ;;
-    *.yaml | *.yml)
-      if jsonschema -d 2020 "$SCHEMA_PATH" -i "$f"; then
-        echo "  OK: $f"
+    *.json | *.yaml | *.yml)
+      if jsonschema -d 2020 "$PLUGIN_SCHEMA" -i "$f"; then
+        echo "  OK: $f ($PLUGIN_SCHEMA)"
       else
-        echo "  FAIL: $f"
+        echo "  FAIL: $f ($PLUGIN_SCHEMA)"
         failed=1
       fi
       ;;
   esac
+done
+
+for f in ${companions[@]+"${companions[@]}"}; do
+  check_toml "$COMPANION_SCHEMA" "$f" || failed=1
 done
 
 exit "$failed"
