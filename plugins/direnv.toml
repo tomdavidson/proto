@@ -19,15 +19,12 @@ download_url = "https://github.com/direnv/direnv/releases/download/v{version}/{d
 
 [platform.linux]
 download_name = "direnv.linux-{arch}"
-checksum_name = "direnv-checksums.txt"
 arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
 
 [platform.macos]
 download_name = "direnv.darwin-{arch}"
-checksum_name = "direnv-checksums.txt"
 arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
 
 [platform.windows]
 download_name = "direnv.windows-{arch}.exe"
-checksum_name = "direnv-checksums.txt"
 arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }

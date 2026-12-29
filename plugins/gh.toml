@@ -16,6 +16,7 @@ git_url = "https://github.com/cli/cli"
 
 [install]
 download_url = "https://github.com/cli/cli/releases/download/v{version}/{download_name}"
+checksum_url = "https://github.com/cli/cli/releases/download/v{version}/{checksum_name}"
 
 [platform.linux]
 download_name = "gh_{version}_linux_{arch}.tar.gz"
