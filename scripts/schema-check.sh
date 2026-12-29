@@ -12,7 +12,7 @@
 # Expects to run from the repo root with taplo and jsonschema on PATH.
 set -euo pipefail
 
-PLUGIN_SCHEMA="schema/proto-plugin-v2.schema.json"
+PLUGIN_SCHEMA="schema/proto-plugin.schema.json"
 COMPANION_SCHEMA="schema/catalog-companion.schema.json"
 
 check_toml() {

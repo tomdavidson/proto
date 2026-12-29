@@ -143,7 +143,7 @@ const outDir = join(root, 'site')
 const baseUrl = (process.env.BASE_URL ?? 'https://tomdavidson.github.io/proto').replace(/\/+$/, '')
 const repoUrl = (process.env.REPO_URL ?? 'https://github.com/tomdavidson/proto').replace(/\/+$/, '')
 
-const schemaUrl = `${baseUrl}/schema/proto-plugin-v2.schema.json`
+const schemaUrl = `${baseUrl}/schema/proto-plugin.schema.json`
 const contextUrl = `${baseUrl}/schema/context.jsonld`
 const vocabUrl = `${baseUrl}/schema/vocab.jsonld`
 

@@ -53,7 +53,7 @@ Given a URL (repo, homepage, or release page), determine:
 
 Create `plugins/<id>.toml` in format v2. Follow this structure exactly. Every plugin in this repo uses format v2, and new plugins must too. Any existing file in `plugins/` is a working example.
 
-Reference: <https://moonrepo.dev/docs/proto/non-wasm-plugin#format-v2>. The schema is `schema/proto-plugin-v2.schema.json`.
+Reference: <https://moonrepo.dev/docs/proto/non-wasm-plugin#format-v2>. The schema is `schema/proto-plugin.schema.json`.
 
 Every key is snake_case. proto rejects unknown fields at the top level and inside `[plugin]`, `[resolve]`, `[platform.<os>]` and each override, so catalog-only data cannot live in the plugin file. It goes in a [companion file](#companion-file).
 
@@ -235,7 +235,7 @@ Before committing, verify:
 
 The CI workflow does the following on every PR, for the plugins the PR changes:
 
-- Validates the plugin file against the JSON schema with taplo. Every plugin file is checked against `schema/proto-plugin-v2.schema.json`, so a file without `format = "2"` fails. `catalog/<id>.toml` is checked too when it exists.
+- Validates the plugin file against the JSON schema with taplo. Every plugin file is checked against `schema/proto-plugin.schema.json`, so a file without `format = "2"` fails. `catalog/<id>.toml` is checked too when it exists.
 - Builds the catalog (`site/plugins.jsonld`). This fails when a plugin has no name or no description.
 - Builds a smoke plan (`scripts/build-prototools.ts`): one row per version to install. A plugin gets one row for `latest`. A plugin with `[[overrides]]` gets one row per distinct override combination instead (see [Test discovery](#test-discovery)).
 - Runs `proto install <id> <version>` for every row, in a clean temp directory (`/tmp/proto-smoke`) whose `.prototools` registers the changed plugins from their local files. Installs go into a throwaway proto home inside that directory, emptied on every run, so a version already in `~/.proto` (from a cache or an earlier run) is always downloaded again.
