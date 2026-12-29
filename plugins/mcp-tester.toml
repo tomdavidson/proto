@@ -17,6 +17,7 @@ git_url = "https://github.com/paiml/rust-mcp-sdk"
 
 [install]
 download_url = "https://github.com/paiml/rust-mcp-sdk/releases/download/v{version}/{download_name}"
+checksum_url = "https://github.com/paiml/rust-mcp-sdk/releases/download/v{version}/{download_name}.sha256"
 
 [platform.linux]
 download_name = "mcp-tester-{arch}-unknown-linux-gnu"

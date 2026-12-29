@@ -18,18 +18,22 @@ git_tag_pattern = "^v?(\\d+\\.\\d+\\.\\d+)$"
 
 [install]
 download_url = "https://github.com/chevdor/tera-cli/releases/download/v{version}/{download_name}"
+checksum_url = "https://github.com/chevdor/tera-cli/releases/download/v{version}/{checksum_name}"
 
 [platform.linux]
 download_name = "tera-cli-{arch}-unknown-linux-gnu.tar.gz"
+checksum_name = "tera-cli-{arch}-unknown-linux-gnu.sha512"
 archive_prefix = "tera-cli-{arch}-unknown-linux-gnu"
 exe_path = "tera"
 
 [platform.macos]
 download_name = "tera-cli-{arch}-apple-darwin.tar.gz"
+checksum_name = "tera-cli-{arch}-apple-darwin.sha256"
 archive_prefix = "tera-cli-{arch}-apple-darwin"
 exe_path = "tera"
 
 [platform.windows]
 download_name = "tera-cli-{arch}-pc-windows-msvc.zip"
+checksum_name = "tera-cli-{arch}-pc-windows-msvc.sha512"
 archive_prefix = "tera-cli-{arch}-pc-windows-msvc"
 exe_path = "tera.exe"
