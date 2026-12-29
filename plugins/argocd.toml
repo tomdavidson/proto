@@ -16,6 +16,7 @@ git_url = "https://github.com/argoproj/argo-cd"
 
 [install]
 download_url = "https://github.com/argoproj/argo-cd/releases/download/v{version}/{download_name}"
+checksum_url = "https://github.com/argoproj/argo-cd/releases/download/v{version}/{checksum_name}"
 
 [platform.linux]
 download_name = "argocd-linux-{arch}"
