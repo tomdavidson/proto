@@ -6,11 +6,12 @@ When asked to create a proto plugin for a tool, follow every step in order. Do n
 
 ## Files You Touch
 
-A new plugin requires exactly **one file change**:
+A new plugin requires exactly **one file change**, plus an optional companion file:
 
-| File                | Action |
-| ------------------- | ------ |
-| `plugins/<id>.toml` | Create |
+| File                | Action                                                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `plugins/<id>.toml` | Create                                                                                                                 |
+| `catalog/<id>.toml` | Optional. Create only to smoke-test extra versions or override a catalog field. See [Companion file](#companion-file). |
 
 ### Files that are off-limits
 
@@ -184,18 +185,110 @@ Before committing, verify:
 ## Step 4 — Branch and PR
 
 1. Create a branch named `plugin/<id>`.
-2. Commit only `plugins/<id>.toml`.
+2. Commit only `plugins/<id>.toml` (and `catalog/<id>.toml`, if you added one).
 3. Open a pull request targeting `main` with title `feat: add <name> plugin`.
-4. Wait for the CI check (`Install changed plugins`) to pass.
+4. Wait for the CI check (`Test and publish plugins`) to pass.
 
-The CI workflow does the following on every PR:
+The CI workflow does the following on every PR, for the plugins the PR changes:
 
-- Validates the TOML against the JSON schema with taplo
-- Generates `.prototools.test` (from the catalog) containing only the changed plugins
-- Runs `proto install -y` in a clean temp directory
-- Runs `proto status` to confirm the binary is shimmed
+- Validates the plugin file against the JSON schema with taplo. A file that sets `format = "2"` is checked against `schema/proto-plugin-v2.schema.json`, any other against `schema/proto-plugin.schema.json`. `catalog/<id>.toml` is checked too when it exists.
+- Builds the catalog (`site/plugins.jsonld`). This fails when a plugin has no name or no description.
+- Builds a smoke plan (`scripts/build-prototools.ts`): one row per version to install. A plugin gets one row for `latest`. A format v2 plugin with `[[overrides]]` gets one row per distinct override combination instead (see [Test discovery](#test-discovery)).
+- Runs `proto install <id> <version>` for every row, in a clean temp directory (`/tmp/proto-smoke`) whose `.prototools` registers the changed plugins from their local files.
+- Runs `proto bin <id> <version>` for every row and checks that the primary executable exists and is executable (existence only, when it sets `no-bin`). For a format v2 plugin it also checks that every executable the manifest declares for that version exists.
 
 **The plugin is not done until the CI build is green.** If it fails, diagnose from the workflow logs — most failures are an `[install.arch]` mismatch, a wrong `exe-path`, or a tag pattern issue.
+
+---
+
+## Format v2
+
+Everything above describes format v1, which is the default. Pick format v2 only when something changed between versions that should all stay installable: the download name, whether a checksum is published, the archive layout, or the set of executables. Format v2 has `[[overrides]]`, which apply settings to a version range. Otherwise stay on v1.
+
+Format v2 needs proto 0.63 or later. The catalog site shows a `proto 0.63+` tag on a v2 plugin.
+
+Reference: <https://moonrepo.dev/docs/proto/non-wasm-plugin#format-v2>. The schema is `schema/proto-plugin-v2.schema.json`. `plugins/sops.toml` and `plugins/age.toml` are working examples.
+
+### What changes from v1
+
+- `format = "2"` selects v2. Every key is snake_case.
+- `name` and `type` move to `[metadata]`, and `description` moves to `[plugin]`. The types are `command-line`, `language`, `dependency-manager` and `version-manager`.
+- `download-file` becomes `download_name`, and the URL token becomes `{download_name}`.
+- Executables move from `[install.exes.<name>]` to `[locate.exes.<name>]`.
+- `manifest-url` becomes `index_url`. A static version list moves from `[resolve]` to `[source]`.
+- proto rejects unknown fields at the top level and inside `[plugin]`, `[resolve]`, `[platform.<os>]` and each override. Catalog-only data cannot live in the plugin file. It goes in a [companion file](#companion-file).
+
+```toml
+format = "2"
+
+[plugin]
+description = "<One sentence describing what the tool does.>"
+repository_url = "https://github.com/<owner>/<repo>"
+
+[metadata]
+name = "<Human Readable Name>"
+type = "command-line"
+
+[resolve]
+git_url = "https://github.com/<owner>/<repo>"
+
+[install]
+download_url = "https://github.com/<owner>/<repo>/releases/download/v{version}/{download_name}"
+
+[platform.linux]
+download_name = "<tool>-v{version}-linux-{arch}.tar.gz"
+archs = ["x64", "arm64"]
+arch = { x64 = "amd64" }
+
+# Checksums were first published with 2.0.0.
+[[overrides]]
+range = ">=2.0.0"
+
+[overrides.install]
+checksum_url = "https://github.com/<owner>/<repo>/releases/download/v{version}/checksums.txt"
+```
+
+### Behaviour to know
+
+- Every override whose `range` matches the version applies, in file order, and later ones win.
+- An override's `locate.exes` replaces the whole table. Each range must restate every executable, including the primary.
+- Arch keys are `x64`, `arm64` and `arm`, not `x86_64` and `aarch64`. The `arch` mapping is per platform. There is no global `[install.arch]`.
+- A bare binary download needs no `unpack = false`.
+
+### Test discovery
+
+CI works out which versions to install from the overrides. No version list is needed.
+
+1. It asks proto which versions each override `range` matches (`proto versions <id> "<range>" --json`), so the matching is proto's own.
+2. It groups the stable versions by which overrides match them. Each group is one distinct effective config.
+3. It installs the newest version in each group.
+4. For each installed version it checks that every `exe_path` the manifest declares for that version exists. A path that contains a token such as `{arch}` is skipped.
+
+A plugin with two override ranges that nest (`>=1.3.0` and `>=1.3.2`) gets three installs: the newest version below 1.3.0, the newest from 1.3.0 up to 1.3.2, and the newest overall.
+
+Limits:
+
+- It tests the newest version below the first range, not the oldest release.
+- The picks move when upstream publishes a release.
+- CI runs on Linux only, so an override that only changes macOS or Windows is installed but not exercised.
+
+### Companion file
+
+`catalog/<id>.toml` is optional and holds catalog-only data. Use it to smoke-test a version that discovery does not pick, such as the oldest release you want to keep installable. It works for a v1 plugin too.
+
+```toml
+# catalog/<id>.toml
+
+# Extra versions to smoke-install, added to the discovered ones.
+[[tests]]
+version = "1.0.0"
+exes = ["age", "age-keygen"]
+```
+
+- `tests[].version`: a version or alias passed to `proto install`. A version that discovery already picked is not installed twice.
+- `tests[].exes`: optional paths, relative to the installed tool directory, that must exist. When absent, they are derived from the plugin file as in step 4 above.
+- `name`, `description`, `type` and `project_url`: optional. Each wins over the value read from the plugin file when the catalog is built.
+- No other keys are allowed. The schema is `schema/catalog-companion.schema.json`.
 
 ---
 

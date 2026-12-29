@@ -1,31 +1,49 @@
 # A TOML plugin for SOPS:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 # https://github.com/getsops/sops
 
-name = "SOPS"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Editor for encrypted YAML, JSON, ENV, INI and binary secrets files."
+repository_url = "https://github.com/getsops/sops"
 
-[platform.linux]
-download-file = "sops-v{version}.linux.{arch}"
-checksum-file = "sops-v{version}.checksums.txt"
-
-[platform.macos]
-download-file = "sops-v{version}.darwin.{arch}"
-checksum-file = "sops-v{version}.checksums.txt"
-
-[platform.windows]
-download-file = "sops-v{version}.{arch}.exe"
-checksum-file = "sops-v{version}.checksums.txt"
-
-[install]
-download-url = "https://github.com/getsops/sops/releases/download/v{version}/{download_file}"
-checksum-url = "https://github.com/getsops/sops/releases/download/v{version}/{checksum_file}"
-unpack = false
-
-[install.arch]
-aarch64 = "arm64"
-x86_64 = "amd64"
+[metadata]
+name = "SOPS"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/getsops/sops"
+git_url = "https://github.com/getsops/sops"
+
+[install]
+download_url = "https://github.com/getsops/sops/releases/download/v{version}/{download_name}"
+
+[platform.linux]
+download_name = "sops-v{version}.linux.{arch}"
+archs = ["x64", "arm64"]
+arch = { x64 = "amd64" }
+
+[platform.macos]
+download_name = "sops-v{version}.darwin.{arch}"
+archs = ["x64", "arm64"]
+arch = { x64 = "amd64" }
+
+[platform.windows]
+download_name = "sops-v{version}.exe"
+archs = ["x64"]
+
+# Checksums were first published with 3.8.0.
+[[overrides]]
+range = ">=3.8.0"
+
+[overrides.install]
+checksum_url = "https://github.com/getsops/sops/releases/download/v{version}/sops-v{version}.checksums.txt"
+
+# Windows assets gained an arch segment (and arm64) in 3.10.0.
+[[overrides]]
+range = ">=3.10.0"
+
+[overrides.platform.windows]
+download_name = "sops-v{version}.{arch}.exe"
+archs = ["x64", "arm64"]
+arch = { x64 = "amd64" }
