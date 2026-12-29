@@ -1,37 +1,43 @@
 # A TOML plugin for bats-assert:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 # https://github.com/bats-core/bats-assert
 #
 # bats-assert is a shell library sourced by bats tests — it has no executable binary.
 # proto manages its version and install location. Load it in a test by path:
 #   load "$(proto bin bats-assert)"
 
-name = "Bats Assert"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "bats-assert provides assertion helpers (assert_success, assert_output, refute_output, etc.) for Bats"
+repository_url = "https://github.com/bats-core/bats-assert"
 
-[platform.linux]
-archive-prefix = "bats-assert-{version}"
-download-file = "v{version}.tar.gz"
+[metadata]
+name = "Bats Assert"
+type = "command-line"
 
-[platform.macos]
-archive-prefix = "bats-assert-{version}"
-download-file = "v{version}.tar.gz"
-
-[platform.windows]
-archive-prefix = "bats-assert-{version}"
-download-file = "v{version}.tar.gz"
+[resolve]
+git_url = "https://github.com/bats-core/bats-assert"
 
 [install]
-download-url = "https://github.com/bats-core/bats-assert/archive/refs/tags/{download_file}"
+download_url = "https://github.com/bats-core/bats-assert/archive/refs/tags/{download_name}"
+
+[platform.linux]
+download_name = "v{version}.tar.gz"
+archive_prefix = "bats-assert-{version}"
+
+[platform.macos]
+download_name = "v{version}.tar.gz"
+archive_prefix = "bats-assert-{version}"
+
+[platform.windows]
+download_name = "v{version}.tar.gz"
+archive_prefix = "bats-assert-{version}"
 
 # proto requires the primary executable to exist after unpacking. This library has
 # none, so point the primary at its loader script and skip the bin and shim.
-[install.exes.bats-assert]
-exe-path = "load.bash"
+[locate.exes.bats-assert]
+exe_path = "load.bash"
 primary = true
-no-bin = true
-no-shim = true
-
-[resolve]
-git-url = "https://github.com/bats-core/bats-assert"
+no_bin = true
+no_shim = true

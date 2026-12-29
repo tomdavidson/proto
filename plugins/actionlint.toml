@@ -1,28 +1,31 @@
-name = "actionlint"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Static checker for GitHub Actions workflow files"
+repository_url = "https://github.com/rhysd/actionlint"
+
+[metadata]
+name = "actionlint"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/rhysd/actionlint"
-
-[platform.linux]
-download-file = "actionlint_{version}_linux_{arch}.tar.gz"
-checksum-file = "actionlint_{version}_checksums.txt"
-
-[platform.macos]
-download-file = "actionlint_{version}_darwin_{arch}.tar.gz"
-checksum-file = "actionlint_{version}_checksums.txt"
-
-[platform.windows]
-download-file = "actionlint_{version}_windows_{arch}.zip"
-checksum-file = "actionlint_{version}_checksums.txt"
+git_url = "https://github.com/rhysd/actionlint"
 
 [install]
-download-url = "https://github.com/rhysd/actionlint/releases/download/v{version}/{download_file}"
-checksum-url = "https://github.com/rhysd/actionlint/releases/download/v{version}/{checksum_file}"
+download_url = "https://github.com/rhysd/actionlint/releases/download/v{version}/{download_name}"
+checksum_url = "https://github.com/rhysd/actionlint/releases/download/v{version}/{checksum_name}"
 
-[install.arch]
-arm = "armv6"
-aarch64 = "arm64"
-x86 = "386"
-x86_64 = "amd64"
+[platform.linux]
+download_name = "actionlint_{version}_linux_{arch}.tar.gz"
+checksum_name = "actionlint_{version}_checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64", arm = "armv6", x86 = "386" }
+
+[platform.macos]
+download_name = "actionlint_{version}_darwin_{arch}.tar.gz"
+checksum_name = "actionlint_{version}_checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64", arm = "armv6", x86 = "386" }
+
+[platform.windows]
+download_name = "actionlint_{version}_windows_{arch}.zip"
+checksum_name = "actionlint_{version}_checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64", arm = "armv6", x86 = "386" }

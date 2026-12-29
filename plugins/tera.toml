@@ -1,33 +1,35 @@
 # A TOML plugin for tera-cli:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 # https://github.com/chevdor/tera-cli
 
-name = "tera"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Command-line template renderer using Tera syntax"
+repository_url = "https://github.com/chevdor/tera-cli"
 
-[platform.linux]
-download-file = "tera-cli-{arch}-unknown-linux-gnu.tar.gz"
-archive-prefix = "tera-cli-{arch}-unknown-linux-gnu"
-exe-path = "tera"
-
-[platform.macos]
-download-file = "tera-cli-{arch}-apple-darwin.tar.gz"
-archive-prefix = "tera-cli-{arch}-apple-darwin"
-exe-path = "tera"
-
-[platform.windows]
-download-file = "tera-cli-{arch}-pc-windows-msvc.zip"
-archive-prefix = "tera-cli-{arch}-pc-windows-msvc"
-exe-path = "tera.exe"
-
-[install]
-download-url = "https://github.com/chevdor/tera-cli/releases/download/v{version}/{download_file}"
-
-[install.arch]
-aarch64 = "aarch64"
-x86_64 = "x86_64"
+[metadata]
+name = "tera"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/chevdor/tera-cli"
-git-tag-pattern = "^v?(\\d+\\.\\d+\\.\\d+)$"
+git_url = "https://github.com/chevdor/tera-cli"
+git_tag_pattern = "^v?(\\d+\\.\\d+\\.\\d+)$"
+
+[install]
+download_url = "https://github.com/chevdor/tera-cli/releases/download/v{version}/{download_name}"
+
+[platform.linux]
+download_name = "tera-cli-{arch}-unknown-linux-gnu.tar.gz"
+archive_prefix = "tera-cli-{arch}-unknown-linux-gnu"
+exe_path = "tera"
+
+[platform.macos]
+download_name = "tera-cli-{arch}-apple-darwin.tar.gz"
+archive_prefix = "tera-cli-{arch}-apple-darwin"
+exe_path = "tera"
+
+[platform.windows]
+download_name = "tera-cli-{arch}-pc-windows-msvc.zip"
+archive_prefix = "tera-cli-{arch}-pc-windows-msvc"
+exe_path = "tera.exe"

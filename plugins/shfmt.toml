@@ -1,25 +1,27 @@
-name = "shfmt"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Formatter and parser for shell scripts"
+repository_url = "https://github.com/mvdan/sh"
+
+[metadata]
+name = "shfmt"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/mvdan/sh"
-
-[platform.linux]
-download-file = "shfmt_v{version}_linux_{arch}"
-
-[platform.macos]
-download-file = "shfmt_v{version}_darwin_{arch}"
-
-[platform.windows]
-download-file = "shfmt_v{version}_windows_{arch}.exe"
+git_url = "https://github.com/mvdan/sh"
 
 [install]
-download-url = "https://github.com/mvdan/sh/releases/download/v{version}/{download_file}"
-unpack = false
-exe-path = "shfmt"
+download_url = "https://github.com/mvdan/sh/releases/download/v{version}/{download_name}"
 
-[install.arch]
-x86 = "386"
-x86_64 = "amd64"
-aarch64 = "arm64"
+[platform.linux]
+download_name = "shfmt_v{version}_linux_{arch}"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.macos]
+download_name = "shfmt_v{version}_darwin_{arch}"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.windows]
+download_name = "shfmt_v{version}_windows_{arch}.exe"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }

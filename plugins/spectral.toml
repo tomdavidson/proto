@@ -1,27 +1,30 @@
 # A TOML plugin for Spectral CLI:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 # https://github.com/stoplightio/spectral
 
-name = "Spectral"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "OpenAPI, AsyncAPI, and Arazzo linter and validation CLI by Stoplight"
+repository_url = "https://github.com/stoplightio/spectral"
 
-[platform.linux]
-download-file = "spectral-linux-{arch}"
-
-[platform.macos]
-download-file = "spectral-macos-{arch}"
-
-[platform.windows]
-download-file = "spectral.exe"
-
-[install]
-download-url = "https://github.com/stoplightio/spectral/releases/download/v{version}/{download_file}"
-unpack = false
-
-[install.arch]
-aarch64 = "arm64"
-x86_64 = "x64"
+[metadata]
+name = "Spectral"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/stoplightio/spectral"
+git_url = "https://github.com/stoplightio/spectral"
+
+[install]
+download_url = "https://github.com/stoplightio/spectral/releases/download/v{version}/{download_name}"
+
+[platform.linux]
+download_name = "spectral-linux-{arch}"
+arch = { x64 = "x64", arm64 = "arm64" }
+
+[platform.macos]
+download_name = "spectral-macos-{arch}"
+arch = { x64 = "x64", arm64 = "arm64" }
+
+[platform.windows]
+download_name = "spectral.exe"

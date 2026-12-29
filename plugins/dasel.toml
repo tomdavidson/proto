@@ -1,28 +1,32 @@
 # A TOML plugin for dasel:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 # https://github.com/TomWright/dasel
 
-name = "dasel"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "Query and modify data structures in JSON, TOML, YAML, and more"
+repository_url = "https://github.com/TomWright/dasel"
 
-[platform.linux]
-download-file = "dasel_linux_{arch}"
-
-[platform.macos]
-download-file = "dasel_darwin_{arch}"
-
-[platform.windows]
-download-file = "dasel_windows_{arch}.exe"
-
-[install]
-download-url = "https://github.com/TomWright/dasel/releases/download/v{version}/{download_file}"
-
-[install.arch]
-aarch64 = "arm64"
-x86_64 = "amd64"
-x86 = "386"
+[metadata]
+name = "dasel"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/TomWright/dasel"
-git-tag-pattern = "^v?(\\d+\\.\\d+\\.\\d+)$"
+git_url = "https://github.com/TomWright/dasel"
+git_tag_pattern = "^v?(\\d+\\.\\d+\\.\\d+)$"
+
+[install]
+download_url = "https://github.com/TomWright/dasel/releases/download/v{version}/{download_name}"
+
+[platform.linux]
+download_name = "dasel_linux_{arch}"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.macos]
+download_name = "dasel_darwin_{arch}"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }
+
+[platform.windows]
+download_name = "dasel_windows_{arch}.exe"
+arch = { x64 = "amd64", arm64 = "arm64", x86 = "386" }

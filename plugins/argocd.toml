@@ -1,28 +1,33 @@
 # A TOML plugin for argocd:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 
-name = "argocd"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "CLI for Argo CD declarative GitOps on Kubernetes"
+repository_url = "https://github.com/argoproj/argo-cd"
 
-[platform.linux]
-download-file = "argocd-linux-{arch}"
-checksum-file = "cli_checksums.txt"
-
-[platform.macos]
-download-file = "argocd-darwin-{arch}"
-checksum-file = "cli_checksums.txt"
-
-[platform.windows]
-download-file = "argocd-windows-{arch}.exe"
-checksum-file = "cli_checksums.txt"
-
-[install]
-download-url = "https://github.com/argoproj/argo-cd/releases/download/v{version}/{download_file}"
-
-[install.arch]
-aarch64 = "arm64"
-x86_64 = "amd64"
+[metadata]
+name = "argocd"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/argoproj/argo-cd"
+git_url = "https://github.com/argoproj/argo-cd"
+
+[install]
+download_url = "https://github.com/argoproj/argo-cd/releases/download/v{version}/{download_name}"
+
+[platform.linux]
+download_name = "argocd-linux-{arch}"
+checksum_name = "cli_checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64" }
+
+[platform.macos]
+download_name = "argocd-darwin-{arch}"
+checksum_name = "cli_checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64" }
+
+[platform.windows]
+download_name = "argocd-windows-{arch}.exe"
+checksum_name = "cli_checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64" }

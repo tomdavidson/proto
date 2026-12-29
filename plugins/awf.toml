@@ -1,25 +1,27 @@
-name = "AWF"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "AI Workflow Framework CLI for running YAML state machine workflows"
-
-[platform.linux]
-download-file = "awf_linux_{arch}.tar.gz"
-checksum-file = "checksums.txt"
-
-[platform.macos]
-download-file = "awf_darwin_{arch}.zip"
-checksum-file = "checksums.txt"
-
-[install]
-checksum-url = "https://github.com/awf-project/cli/releases/download/v{version}/{checksum_file}"
-download-url = "https://github.com/awf-project/cli/releases/download/v{version}/{download_file}"
-
-[install.arch]
-x86_64 = "amd64"
-aarch64 = "arm64"
+repository_url = "https://github.com/awf-project/cli"
 
 [metadata]
-self-upgrade-commands = ["upgrade"]
+name = "AWF"
+type = "command-line"
+self_upgrade_commands = ["upgrade"]
 
 [resolve]
-git-url = "https://github.com/awf-project/cli"
+git_url = "https://github.com/awf-project/cli"
+
+[install]
+download_url = "https://github.com/awf-project/cli/releases/download/v{version}/{download_name}"
+checksum_url = "https://github.com/awf-project/cli/releases/download/v{version}/{checksum_name}"
+
+[platform.linux]
+download_name = "awf_linux_{arch}.tar.gz"
+checksum_name = "checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64" }
+
+[platform.macos]
+download_name = "awf_darwin_{arch}.zip"
+checksum_name = "checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64" }

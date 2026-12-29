@@ -1,21 +1,27 @@
-name = "watchexec"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "File watcher that executes commands on changes"
+repository_url = "https://github.com/watchexec/watchexec"
+
+[metadata]
+name = "watchexec"
+type = "command-line"
 
 [resolve]
-git-url = "https://github.com/watchexec/watchexec"
-
-[platform.linux]
-archive-prefix = "watchexec-{version}-{arch}-unknown-linux-musl"
-download-file = "watchexec-{version}-{arch}-unknown-linux-musl.tar.xz"
-
-[platform.macos]
-archive-prefix = "watchexec-{version}-{arch}-apple-darwin"
-download-file = "watchexec-{version}-{arch}-apple-darwin.tar.xz"
-
-[platform.windows]
-archive-prefix = "watchexec-{version}-{arch}-pc-windows-msvc"
-download-file = "watchexec-{version}-{arch}-pc-windows-msvc.zip"
+git_url = "https://github.com/watchexec/watchexec"
 
 [install]
-download-url = "https://github.com/watchexec/watchexec/releases/download/v{version}/{download_file}"
+download_url = "https://github.com/watchexec/watchexec/releases/download/v{version}/{download_name}"
+
+[platform.linux]
+download_name = "watchexec-{version}-{arch}-unknown-linux-musl.tar.xz"
+archive_prefix = "watchexec-{version}-{arch}-unknown-linux-musl"
+
+[platform.macos]
+download_name = "watchexec-{version}-{arch}-apple-darwin.tar.xz"
+archive_prefix = "watchexec-{version}-{arch}-apple-darwin"
+
+[platform.windows]
+download_name = "watchexec-{version}-{arch}-pc-windows-msvc.zip"
+archive_prefix = "watchexec-{version}-{arch}-pc-windows-msvc"
