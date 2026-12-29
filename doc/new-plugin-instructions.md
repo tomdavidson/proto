@@ -194,7 +194,7 @@ The CI workflow does the following on every PR, for the plugins the PR changes:
 - Validates the plugin file against the JSON schema with taplo. A file that sets `format = "2"` is checked against `schema/proto-plugin-v2.schema.json`, any other against `schema/proto-plugin.schema.json`. `catalog/<id>.toml` is checked too when it exists.
 - Builds the catalog (`site/plugins.jsonld`). This fails when a plugin has no name or no description.
 - Builds a smoke plan (`scripts/build-prototools.ts`): one row per version to install. A plugin gets one row for `latest`. A format v2 plugin with `[[overrides]]` gets one row per distinct override combination instead (see [Test discovery](#test-discovery)).
-- Runs `proto install <id> <version>` for every row, in a clean temp directory (`/tmp/proto-smoke`) whose `.prototools` registers the changed plugins from their local files.
+- Runs `proto install <id> <version>` for every row, in a clean temp directory (`/tmp/proto-smoke`) whose `.prototools` registers the changed plugins from their local files. Installs go into a throwaway proto home inside that directory, emptied on every run, so a version already in `~/.proto` (from a cache or an earlier run) is always downloaded again.
 - Runs `proto bin <id> <version>` for every row and checks that the primary executable exists and is executable (existence only, when it sets `no-bin`). For a format v2 plugin it also checks that every executable the manifest declares for that version exists.
 
 **The plugin is not done until the CI build is green.** If it fails, diagnose from the workflow logs — most failures are an `[install.arch]` mismatch, a wrong `exe-path`, or a tag pattern issue.

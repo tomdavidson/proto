@@ -9,6 +9,9 @@
 # directory (/tmp/proto-smoke) after scripts/smoke-install.sh. Rows are tab
 # separated: id, version, primary_no_bin, exes (comma separated, may be empty).
 #
+# Uses the proto home that smoke-install.sh filled, and trusts the generated
+# config in the working directory, as smoke-install.sh does.
+#
 # Expects proto on PATH.
 set -euo pipefail
 
@@ -20,6 +23,11 @@ fail() {
 }
 
 [ -f "$PLAN" ] || fail "no $PLAN in $(pwd), run scripts/smoke-install.sh first"
+
+export PROTO_TRUSTED_PATHS="$PWD"
+export PROTO_HOME="$PWD/.smoke-proto-home"
+
+[ -d "$PROTO_HOME" ] || fail "no $PROTO_HOME, run scripts/smoke-install.sh first"
 
 # Arg priority: positional args > TARGETS env var > every row
 if [ $# -gt 0 ]; then
@@ -47,8 +55,9 @@ while IFS=$'\t' read -r -u 3 id version primary_no_bin exes; do
   bin=$(proto bin "$id" "$version") ||
     fail "proto bin exited non-zero"
 
-  [[ $bin == *"/.proto/tools/$id/"* ]] ||
-    fail "resolved outside .proto/tools: $bin"
+  store="$PROTO_HOME/tools/$id/"
+  [[ $bin == "$store"* ]] ||
+    fail "resolved outside $store: $bin"
 
   [ -f "$bin" ] || fail "file missing at $bin"
   if [ "$primary_no_bin" != "true" ]; then
@@ -58,7 +67,6 @@ while IFS=$'\t' read -r -u 3 id version primary_no_bin exes; do
   echo "  OK: $bin"
 
   # The tool directory is the path up to and including the version segment.
-  store="${bin%%"/tools/$id/"*}/tools/$id/"
   rest="${bin#"$store"}"
   tool_dir="$store${rest%%/*}"
 

@@ -8,6 +8,10 @@
 # version in it. A v2 plugin with overrides gets one version per distinct
 # override combination, everything else gets `latest`.
 #
+# Installs go into a throwaway proto home inside the smoke directory, emptied
+# on every run. A version already present in ~/.proto (a CI cache, an earlier
+# run) would be reported as installed without its download being tried.
+#
 # Expects to run from the repo root with bun and proto on PATH.
 set -euo pipefail
 
@@ -21,6 +25,10 @@ bun run scripts/build-prototools.ts "$@"
 
 cd "$SMOKE_DIR"
 cat .prototools
+
+# Set only now: bun above is a shim that needs the real proto home.
+export PROTO_HOME="$SMOKE_DIR/.smoke-proto-home"
+rm -rf "$PROTO_HOME"
 
 failed=0
 while IFS=$'\t' read -r -u 3 id version _; do
