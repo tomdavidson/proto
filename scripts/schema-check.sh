@@ -13,7 +13,7 @@ SCHEMA_URL="file://$(pwd)/schema/proto-plugin.schema.json"
 SCHEMA_PATH="schema/proto-plugin.schema.json"
 
 if [ $# -gt 0 ]; then
-  targets="$*"
+  targets=$(printf '%s\n' "$@")
 else
   targets=$(for p in plugins/*; do
     [ -f "$p" ] || continue
