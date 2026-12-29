@@ -39,47 +39,70 @@ Given a URL (repo, homepage, or release page), determine:
    - `{tool}_{version}_linux_{arch}.tar.gz` with `darwin` for macOS — platform-literal
    - `{tool}-{arch}-unknown-linux-gnu.tar.gz` — Rust target triple
    - `v{version}.tar.gz` from `archive/refs/tags/` — source archive (no binary, library/script tools)
-   - Bare binary with no version in filename (e.g. `spectral-linux-x64`) — use `download-file` with `{arch}`, set `unpack = false`, omit `exe-path`
-4. **Arch strings used** — check what arch labels appear in asset names (`amd64`, `arm64`, `x86_64`, `aarch64`, `x64`, `386`, `armv6`, etc.).
+   - Bare binary with no version in filename (e.g. `spectral-linux-x64`) — use `download_name` with `{arch}` and omit `exe_path`
+4. **Arch strings used** — check what arch labels appear in asset names (`amd64`, `arm64`, `x86_64`, `aarch64`, `x64`, `386`, `armv6`, etc.), and which architectures each OS actually ships.
 5. **Binary location inside archive** — does the binary sit at the archive root, or inside a subdirectory? If inside a subdirectory, note the path. If not an archive at all (bare binary), note that.
 6. **Checksum file** — does the release include a checksums file? Note its name pattern. Many tools do not.
 7. **Tag format** — do tags follow `v1.2.3` or `1.2.3` or something non-standard?
 8. **Tool ID** — the canonical CLI command name, lowercase, hyphen-separated. This becomes the filename and the `.prototools` key.
+9. **Changes between releases** — did the asset names, the archive layout, the published checksums or the set of executables change at some version? If older versions should stay installable, note the version where each change happened. See [Version overrides](#version-overrides).
 
 ---
 
 ## Step 2 — Write the TOML File
 
-Create `plugins/<id>.toml`. Follow this structure exactly.
+Create `plugins/<id>.toml` in format v2. Follow this structure exactly. Every plugin in this repo uses format v2, and new plugins must too. Any existing file in `plugins/` is a working example.
+
+Reference: <https://moonrepo.dev/docs/proto/non-wasm-plugin#format-v2>. The schema is `schema/proto-plugin-v2.schema.json`.
+
+Every key is snake_case. proto rejects unknown fields at the top level and inside `[plugin]`, `[resolve]`, `[platform.<os>]` and each override, so catalog-only data cannot live in the plugin file. It goes in a [companion file](#companion-file).
 
 ### Header comment (required)
 
 ```toml
 # A TOML plugin for <Tool Name>:
-# https://moonrepo.dev/docs/proto/plugins#toml-plugin
+# https://moonrepo.dev/docs/proto/non-wasm-plugin
 # https://github.com/<owner>/<repo>
 ```
 
-### Top-level fields (required)
+### `format`, `[plugin]` and `[metadata]` (required)
 
 ```toml
-name = "<Human Readable Name>"
-type = "cli"
+format = "2"
+
+[plugin]
 description = "<One sentence describing what the tool does.>"
+repository_url = "https://github.com/<owner>/<repo>"
+
+[metadata]
+name = "<Human Readable Name>"
+type = "command-line"
 ```
+
+The types are `command-line`, `language`, `dependency-manager` and `version-manager`.
 
 ### `[resolve]` block (required)
 
 ```toml
 [resolve]
-git-url = "https://github.com/<owner>/<repo>"
+git_url = "https://github.com/<owner>/<repo>"
 ```
 
 If tags are not plain `v1.2.3` or `1.2.3`, add a pattern:
 
 ```toml
-git-tag-pattern = "^v?(\\d+\\.\\d+\\.\\d+)$"
+git_tag_pattern = "^v?(\\d+\\.\\d+\\.\\d+)$"
 ```
+
+### `[install]` block (required)
+
+```toml
+[install]
+download_url = "https://github.com/<owner>/<repo>/releases/download/v{version}/{download_name}"
+checksum_url = "https://github.com/<owner>/<repo>/releases/download/v{version}/{checksum_name}" # omit if no checksums
+```
+
+proto verifies a checksum only when `checksum_url` is set. A `checksum_name` on its own does nothing.
 
 ### `[platform.<os>]` blocks
 
@@ -87,70 +110,88 @@ Add one block **per OS that actually has release assets**. Never add a platform 
 
 ```toml
 [platform.linux]
-download-file = "<asset name with {version} and/or {arch} placeholders>"
-checksum-file = "<checksum asset name>" # omit if no checksums published
-exe-path = "<path/to/binary>" # omit if binary is at archive root with the tool name, or if bare binary (see below)
+download_name = "<asset name with {version} and/or {arch} placeholders>"
+checksum_name = "<checksum asset name>" # omit if no checksums published
+exe_path = "<path/to/binary>" # omit if binary is at archive root with the tool name, or if bare binary (see below)
+archs = ["x64", "arm64"] # the architectures this OS ships
+arch = { x64 = "<arch string used in asset names>", arm64 = "<arch string used in asset names>" }
 
 [platform.macos]
-download-file = "<asset name>"
-checksum-file = "<checksum asset name>"
-exe-path = "<path/to/binary>"
+download_name = "<asset name>"
+checksum_name = "<checksum asset name>"
+exe_path = "<path/to/binary>"
+archs = ["x64", "arm64"]
+arch = { x64 = "<arch string>", arm64 = "<arch string>" }
 
 [platform.windows]
-download-file = "<asset name>.zip"
-checksum-file = "<checksum asset name>"
-exe-path = "<tool>.exe"
+download_name = "<asset name>.zip"
+checksum_name = "<checksum asset name>"
+exe_path = "<tool>.exe"
+archs = ["x64"]
+arch = { x64 = "<arch string>" }
 ```
 
-**Template variables available in `download-file`, `checksum-file`, and `exe-path`:**
+**Architectures.** The keys are `x64`, `arm64`, `arm` and `x86`.
 
-| Variable          | Value                                         |
-| ----------------- | --------------------------------------------- |
-| `{version}`       | Version without `v` prefix                    |
-| `{arch}`          | Mapped value from `[install.arch]`            |
-| `{os}`            | Proto OS name (`linux`, `darwin`, `windows`)  |
-| `{download_file}` | Resolved `download-file` for current platform |
-| `{checksum_file}` | Resolved `checksum-file` for current platform |
+- `arch` maps proto's architecture to the string the asset name uses. It is set per platform. There is no global mapping.
+- An architecture with no mapping resolves `{arch}` to proto's own name: `x86_64`, `aarch64`, `arm` or `x86`. **Map every architecture whose asset string differs from that name, including `arm64 = "arm64"`.** Leaving it out makes proto ask for an `aarch64` asset that does not exist. CI runs on x64 only and cannot catch this.
+- `archs` lists the architectures the OS ships. proto refuses to install on any other, instead of failing on a missing download. Only list architectures with a real asset.
 
-Use `archive-prefix` when the archive unpacks into a single top-level directory you want stripped:
+**libc.** `{libc}` resolves to `gnu` or `musl` on Linux. Map it per platform when the asset names use something else:
 
 ```toml
 [platform.linux]
-download-file = "tool-{arch}-unknown-linux-gnu.tar.gz"
-archive-prefix = "tool-{arch}-unknown-linux-gnu"
-exe-path = "tool"
+download_name = "tool-linux-{arch}{libc}.tar.gz"
+libc = { gnu = "", musl = "-musl" }
 ```
 
-### `[install]` block (required)
+**Template variables available in `download_name`, `checksum_name`, `archive_prefix` and `exe_path`:**
+
+| Variable              | Value                                                            |
+| --------------------- | ---------------------------------------------------------------- |
+| `{version}`           | Version without `v` prefix                                       |
+| `{versionMajorMinor}` | Major and minor only. `{versionMajor}` and others exist too      |
+| `{arch}`              | Mapped value from the platform's `arch`, or proto's own name     |
+| `{libc}`              | Mapped value from the platform's `libc`, or `gnu` / `musl`       |
+| `{os}`                | proto's OS name (`linux`, `macos`, `windows`). Never `darwin`    |
+| `{download_name}`     | Resolved `download_name` for current platform (in the URLs only) |
+| `{checksum_name}`     | Resolved `checksum_name` for current platform (in the URLs only) |
+
+Use `archive_prefix` when the archive unpacks into a single top-level directory you want stripped:
 
 ```toml
-[install]
-download-url = "https://github.com/<owner>/<repo>/releases/download/v{version}/{download_file}"
-checksum-url = "https://github.com/<owner>/<repo>/releases/download/v{version}/{checksum_file}" # omit if no checksums
-
-[install.arch]
-aarch64 = "<arch string used in asset names>"
-x86_64 = "<arch string used in asset names>"
-x86 = "<arch string used in asset names>" # omit if tool does not ship 32-bit
-arm = "<arch string used in asset names>" # omit if tool does not ship arm32
+[platform.linux]
+download_name = "tool-{arch}-unknown-linux-gnu.tar.gz"
+archive_prefix = "tool-{arch}-unknown-linux-gnu"
+exe_path = "tool"
 ```
 
-Only include arch entries for architectures the tool actually ships.
+### `[locate.exes.<name>]` blocks (optional)
+
+Without this table, proto expects one executable named `<id>` (the platform `exe_path`, when set, says where it is). Add the table when the tool ships more than one executable, or none.
+
+```toml
+[locate.exes.tool]
+exe_path = "tool"
+primary = true
+
+[locate.exes.tool-keygen]
+exe_path = "tool-keygen"
+```
+
+On Windows proto appends `.exe` to a path that has no extension.
 
 For library/script tools with no executable, declare the primary explicitly and point it at a file the archive ships (for a bats library, `load.bash`):
 
 ```toml
-[install]
-download-url = "..."
-
-[install.exes.<id>]
-exe-path = "load.bash"
+[locate.exes.<id>]
+exe_path = "load.bash"
 primary = true
-no-bin = true
-no-shim = true
+no_bin = true
+no_shim = true
 ```
 
-> **Do not rely on `[install]`-level `no-bin` / `no-shim` alone.** proto 0.65+ fails an install when the primary executable does not exist after unpacking, and without an explicit primary it looks for a file named `<id>`. Root-level `no-bin` / `no-shim` are silently ignored.
+> proto fails an install when the primary executable does not exist after unpacking, and without an explicit primary it looks for a file named `<id>`.
 
 `proto bin <id>` then returns the path to that file, so consumers can load the library by path, for example `load "$(proto bin bats-support)"`.
 
@@ -160,7 +201,7 @@ Add only if the tool has a conventional version pin file:
 
 ```toml
 [detect]
-version-files = [".<tool>-version"]
+files = [".<tool>-version"]
 ```
 
 ---
@@ -169,13 +210,16 @@ version-files = [".<tool>-version"]
 
 Before committing, verify:
 
+- [ ] `format = "2"` is set and every key is snake_case
 - [ ] Platform blocks exist **only** for OSes with actual release assets
-- [ ] `[install.arch]` values match the exact strings in release asset filenames
-- [ ] `exe-path` is set only for **archive** plugins where the binary is not at the root or not named `<id>`. **Never set `exe-path` for bare binaries** — proto renames the downloaded file to the tool name automatically; an `exe-path` override points to the pre-rename filename which no longer exists.
-- [ ] Bare binary downloads use `unpack = false` in `[install]`, not `no-unpack = true` (which is silently ignored)
-- [ ] Library/script plugins with no executable declare `[install.exes.<id>]` with `primary = true`, an `exe-path` to a file the archive ships, `no-bin = true` and `no-shim = true`
-- [ ] `checksum-url` is present only if a checksums file is actually published
-- [ ] `git-tag-pattern` is set if tags are not standard `v1.2.3` / `1.2.3`
+- [ ] Each platform's `arch` values match the exact strings in release asset filenames
+- [ ] Every architecture whose asset string is not `x86_64` / `aarch64` is mapped, **including `arm64 = "arm64"`**
+- [ ] `archs` lists only architectures that have an asset for that OS
+- [ ] `exe_path` is set only for **archive** plugins where the binary is not at the root or not named `<id>`. **Never set `exe_path` for bare binaries** — proto renames the downloaded file to the tool name automatically; an `exe_path` override points to the pre-rename filename which no longer exists.
+- [ ] Library/script plugins with no executable declare `[locate.exes.<id>]` with `primary = true`, an `exe_path` to a file the archive ships, `no_bin = true` and `no_shim = true`
+- [ ] `checksum_url` is present only if a checksums file is actually published
+- [ ] `git_tag_pattern` is set if tags are not standard `v1.2.3` / `1.2.3`
+- [ ] An `[[overrides]]` entry that sets `locate.exes` restates every executable, including the primary
 - [ ] Comment header present
 - [ ] `.prototools` was **not** modified
 - [ ] No changes to `.github/`, `scripts/`, `schema/`, or `web/`
@@ -191,54 +235,30 @@ Before committing, verify:
 
 The CI workflow does the following on every PR, for the plugins the PR changes:
 
-- Validates the plugin file against the JSON schema with taplo. A file that sets `format = "2"` is checked against `schema/proto-plugin-v2.schema.json`, any other against `schema/proto-plugin.schema.json`. `catalog/<id>.toml` is checked too when it exists.
+- Validates the plugin file against the JSON schema with taplo. A file that sets `format = "2"` is checked against `schema/proto-plugin-v2.schema.json`. A file without it is format v1 and is checked against `schema/proto-plugin.schema.json`. `catalog/<id>.toml` is checked too when it exists.
 - Builds the catalog (`site/plugins.jsonld`). This fails when a plugin has no name or no description.
-- Builds a smoke plan (`scripts/build-prototools.ts`): one row per version to install. A plugin gets one row for `latest`. A format v2 plugin with `[[overrides]]` gets one row per distinct override combination instead (see [Test discovery](#test-discovery)).
+- Builds a smoke plan (`scripts/build-prototools.ts`): one row per version to install. A plugin gets one row for `latest`. A plugin with `[[overrides]]` gets one row per distinct override combination instead (see [Test discovery](#test-discovery)).
 - Runs `proto install <id> <version>` for every row, in a clean temp directory (`/tmp/proto-smoke`) whose `.prototools` registers the changed plugins from their local files. Installs go into a throwaway proto home inside that directory, emptied on every run, so a version already in `~/.proto` (from a cache or an earlier run) is always downloaded again.
-- Runs `proto bin <id> <version>` for every row and checks that the primary executable exists and is executable (existence only, when it sets `no-bin`). For a format v2 plugin it also checks that every executable the manifest declares for that version exists.
+- Runs `proto bin <id> <version>` for every row and checks that the primary executable exists and is executable (existence only, when it sets `no_bin`). For a version picked from `[[overrides]]` or listed in a companion file, it also checks that every executable the manifest declares for that version exists.
 
-**The plugin is not done until the CI build is green.** If it fails, diagnose from the workflow logs — most failures are an `[install.arch]` mismatch, a wrong `exe-path`, or a tag pattern issue.
+**The plugin is not done until the CI build is green.** If it fails, diagnose from the workflow logs — most failures are an `arch` mismatch, a wrong `exe_path`, or a tag pattern issue.
+
+CI runs on Linux x64 only. A green build says nothing about the arm64, macOS or Windows asset names, so check those against the release page by hand.
 
 ---
 
-## Format v2
+## Version overrides
 
-Everything above describes format v1, which is the default. Pick format v2 only when something changed between versions that should all stay installable: the download name, whether a checksum is published, the archive layout, or the set of executables. Format v2 has `[[overrides]]`, which apply settings to a version range. Otherwise stay on v1.
-
-Format v2 needs proto 0.63 or later. The catalog site shows a `proto 0.63+` tag on a v2 plugin.
-
-Reference: <https://moonrepo.dev/docs/proto/non-wasm-plugin#format-v2>. The schema is `schema/proto-plugin-v2.schema.json`. `plugins/sops.toml` and `plugins/age.toml` are working examples.
-
-### What changes from v1
-
-- `format = "2"` selects v2. Every key is snake_case.
-- `name` and `type` move to `[metadata]`, and `description` moves to `[plugin]`. The types are `command-line`, `language`, `dependency-manager` and `version-manager`.
-- `download-file` becomes `download_name`, and the URL token becomes `{download_name}`.
-- Executables move from `[install.exes.<name>]` to `[locate.exes.<name>]`.
-- `manifest-url` becomes `index_url`. A static version list moves from `[resolve]` to `[source]`.
-- proto rejects unknown fields at the top level and inside `[plugin]`, `[resolve]`, `[platform.<os>]` and each override. Catalog-only data cannot live in the plugin file. It goes in a [companion file](#companion-file).
+Use `[[overrides]]` when something changed between versions that should all stay installable: the download name, whether a checksum is published, the archive layout, or the set of executables. An override applies settings to a version range. `plugins/sops.toml` and `plugins/age.toml` are working examples.
 
 ```toml
-format = "2"
-
-[plugin]
-description = "<One sentence describing what the tool does.>"
-repository_url = "https://github.com/<owner>/<repo>"
-
-[metadata]
-name = "<Human Readable Name>"
-type = "command-line"
-
-[resolve]
-git_url = "https://github.com/<owner>/<repo>"
-
 [install]
 download_url = "https://github.com/<owner>/<repo>/releases/download/v{version}/{download_name}"
 
 [platform.linux]
 download_name = "<tool>-v{version}-linux-{arch}.tar.gz"
 archs = ["x64", "arm64"]
-arch = { x64 = "amd64" }
+arch = { x64 = "amd64", arm64 = "arm64" }
 
 # Checksums were first published with 2.0.0.
 [[overrides]]
@@ -252,10 +272,10 @@ checksum_url = "https://github.com/<owner>/<repo>/releases/download/v{version}/c
 
 - Every override whose `range` matches the version applies, in file order, and later ones win.
 - An override's `locate.exes` replaces the whole table. Each range must restate every executable, including the primary.
-- Arch keys are `x64`, `arm64` and `arm`, not `x86_64` and `aarch64`. The `arch` mapping is per platform. There is no global `[install.arch]`.
-- A bare binary download needs no `unpack = false`.
 
-### Test discovery
+---
+
+## Test discovery
 
 CI works out which versions to install from the overrides. No version list is needed.
 
@@ -272,9 +292,11 @@ Limits:
 - The picks move when upstream publishes a release.
 - CI runs on Linux only, so an override that only changes macOS or Windows is installed but not exercised.
 
-### Companion file
+---
 
-`catalog/<id>.toml` is optional and holds catalog-only data. Use it to smoke-test a version that discovery does not pick, such as the oldest release you want to keep installable. It works for a v1 plugin too.
+## Companion file
+
+`catalog/<id>.toml` is optional and holds catalog-only data. Use it to smoke-test a version that discovery does not pick, such as the oldest release you want to keep installable.
 
 ```toml
 # catalog/<id>.toml
@@ -286,9 +308,29 @@ exes = ["age", "age-keygen"]
 ```
 
 - `tests[].version`: a version or alias passed to `proto install`. A version that discovery already picked is not installed twice.
-- `tests[].exes`: optional paths, relative to the installed tool directory, that must exist. When absent, they are derived from the plugin file as in step 4 above.
+- `tests[].exes`: optional paths, relative to the installed tool directory, that must exist. When absent, they are derived from the plugin file as in step 4 of [Test discovery](#test-discovery).
 - `name`, `description`, `type` and `project_url`: optional. Each wins over the value read from the plugin file when the catalog is built.
 - No other keys are allowed. The schema is `schema/catalog-companion.schema.json`.
+
+---
+
+## Format v1
+
+Format v1 is the older layout, with kebab-case keys and no `format` key. No plugin in this repo uses it any more, and new plugins must not. The v1 schema (`schema/proto-plugin.schema.json`) and the v1 paths in `scripts/` are still there, so a v1 file still validates, builds and installs.
+
+Format v2 needs proto 0.63 or later. The catalog site shows a `proto 0.63+` tag on a v2 plugin.
+
+When reading or converting a v1 file:
+
+- `format = "2"` selects v2. Every key is snake_case.
+- `name` and `type` move to `[metadata]`, and `description` moves to `[plugin]`. The type `cli` becomes `command-line`.
+- `download-file` becomes `download_name` and `checksum-file` becomes `checksum_name`. The URL tokens become `{download_name}` and `{checksum_name}`.
+- The global `[install.arch]` and `[install.libc]` tables are gone. The mapping moves into each platform as `arch = { ... }` and `libc = { ... }`.
+- Arch keys are `x64` and `arm64`, not `x86_64` and `aarch64`. A v1 entry `aarch64 = "arm64"` must be kept as `arm64 = "arm64"`.
+- Executables move from `[install.exes.<name>]` (or `[install.primary]`) to `[locate.exes.<name>]`.
+- `version-files` under `[detect]` becomes `files`.
+- `manifest-url` becomes `index_url`. A static version list moves from `[resolve]` to `[source]`.
+- `unpack = false` is not needed for a bare binary download.
 
 ---
 
@@ -298,42 +340,63 @@ exes = ["age", "age-keygen"]
 
 `actionlint`, `gitleaks` style — assets named `{tool}_{version}_{os}_{arch}.{ext}`.
 
+```toml
+[platform.linux]
+download_name = "tool_{version}_linux_{arch}.tar.gz"
+checksum_name = "tool_{version}_checksums.txt"
+arch = { x64 = "amd64", arm64 = "arm64" }
+```
+
 ### Nested binary inside archive
 
-`gh` style — archive unpacks to a subdirectory. Use `exe-path` with `{version}` and `{arch}` to reach the binary.
-
-### Rust target-triple naming
-
-`tera` style — assets named `{tool}-{arch}-unknown-linux-gnu.tar.gz`. Use `archive-prefix` to strip the directory.
-
-### Bare binary (no archive, no version in filename)
-
-`spectral` style — assets named `tool-linux-x64` with no version embedded. Use `download-file` with `{arch}` and set `unpack = false` in `[install]`. **Do not set `exe-path`** — proto renames the downloaded file to the tool name automatically. Adding `exe-path` causes it to look for the original filename, which no longer exists.
+`gh` style — archive unpacks to a subdirectory. Use `exe_path` with `{version}` and `{arch}` to reach the binary.
 
 ```toml
 [platform.linux]
-download-file = "tool-linux-{arch}"
+download_name = "tool_{version}_linux_{arch}.tar.gz"
+exe_path = "tool_{version}_linux_{arch}/bin/tool"
+arch = { x64 = "amd64", arm64 = "arm64" }
+```
 
+### Rust target-triple naming
+
+`tera` style — assets named `{tool}-{arch}-unknown-linux-gnu.tar.gz`. Use `archive_prefix` to strip the directory. The asset names use `x86_64` and `aarch64`, which are proto's own names, so no `arch` mapping is needed.
+
+```toml
+[platform.linux]
+download_name = "tool-{arch}-unknown-linux-gnu.tar.gz"
+archive_prefix = "tool-{arch}-unknown-linux-gnu"
+exe_path = "tool"
+```
+
+### Bare binary (no archive, no version in filename)
+
+`spectral` style — assets named `tool-linux-x64` with no version embedded. Use `download_name` with `{arch}`. **Do not set `exe_path`** — proto renames the downloaded file to the tool name automatically. Adding `exe_path` causes it to look for the original filename, which no longer exists.
+
+```toml
 [install]
-download-url = "https://github.com/<owner>/<repo>/releases/download/v{version}/{download_file}"
-unpack = false
+download_url = "https://github.com/<owner>/<repo>/releases/download/v{version}/{download_name}"
+
+[platform.linux]
+download_name = "tool-linux-{arch}"
+arch = { x64 = "x64", arm64 = "arm64" }
 ```
 
 ### No binary (library/script archive)
 
-`bats-assert` style: source archive from `archive/refs/tags/v{version}.tar.gz`. Use `archive-prefix` to normalize the extracted directory name. proto requires the primary executable to exist after unpacking, so point the primary at a file the archive ships and skip the bin and shim.
+`bats-assert` style: source archive from `archive/refs/tags/v{version}.tar.gz`. Use `archive_prefix` to normalize the extracted directory name. proto requires the primary executable to exist after unpacking, so point the primary at a file the archive ships and skip the bin and shim.
 
 ```toml
-[platform.linux]
-archive-prefix = "tool-{version}"
-download-file = "v{version}.tar.gz"
-
 [install]
-download-url = "https://github.com/<owner>/<repo>/archive/refs/tags/{download_file}"
+download_url = "https://github.com/<owner>/<repo>/archive/refs/tags/{download_name}"
 
-[install.exes.<id>]
-exe-path = "load.bash"
+[platform.linux]
+download_name = "v{version}.tar.gz"
+archive_prefix = "tool-{version}"
+
+[locate.exes.<id>]
+exe_path = "load.bash"
 primary = true
-no-bin = true
-no-shim = true
+no_bin = true
+no_shim = true
 ```
