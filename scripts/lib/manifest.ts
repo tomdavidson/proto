@@ -20,6 +20,7 @@ import {
   requireV2,
   signatureOf,
   type SmokeTest,
+  testsWithoutOverrides,
   toObjects,
   type VersionList,
 } from './manifest-core'
@@ -93,13 +94,7 @@ export const discoverTests = async (plugin: LoadedPlugin, smokeDir: string): Pro
   const overrides = toObjects(raw.overrides)
   const extras = companionTests(companion)
 
-  if (overrides.length === 0) {
-    const derived = expectedExes(raw, [])
-    return mergeTests([
-      { version: 'latest', exes: [] },
-      ...extras.map(test => ({ version: test.version, exes: test.exes ?? derived })),
-    ])
-  }
+  if (overrides.length === 0) return testsWithoutOverrides(raw, extras)
 
   const everything = await listVersions(id, smokeDir)
   const matches = new Map<number, Set<string>>()

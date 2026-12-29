@@ -239,7 +239,7 @@ The CI workflow does the following on every PR, for the plugins the PR changes:
 - Builds the catalog (`site/plugins.jsonld`). This fails when a plugin has no name or no description.
 - Builds a smoke plan (`scripts/build-prototools.ts`): one row per version to install. A plugin gets one row for `latest`. A plugin with `[[overrides]]` gets one row per distinct override combination instead (see [Test discovery](#test-discovery)).
 - Runs `proto install <id> <version>` for every row, in a clean temp directory (`/tmp/proto-smoke`) whose `.prototools` registers the changed plugins from their local files. Installs go into a throwaway proto home inside that directory, emptied on every run, so a version already in `~/.proto` (from a cache or an earlier run) is always downloaded again.
-- Runs `proto bin <id> <version>` for every row and checks that the primary executable exists and is executable (existence only, when it sets `no_bin`). For a version picked from `[[overrides]]` or listed in a companion file, it also checks that every executable the manifest declares for that version exists.
+- Runs `proto bin <id> <version>` for every row and checks that the primary executable exists and is executable (existence only, when it sets `no_bin`). It also checks that every executable the manifest declares for that version exists, on every row including `latest`.
 
 **The plugin is not done until the CI build is green.** If it fails, diagnose from the workflow logs — most failures are an `arch` mismatch, a wrong `exe_path`, or a tag pattern issue.
 

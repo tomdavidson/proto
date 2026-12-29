@@ -15,6 +15,7 @@ import {
   primaryNoBin,
   type Raw,
   requireV2,
+  testsWithoutOverrides,
 } from './manifest-core.ts'
 
 // Fixtures are written as TOML, the way plugin files are. Bun's own parser is
@@ -425,5 +426,41 @@ describe('mergeTests', () => {
     }])
 
     expect(merged).toEqual([{ version: '1.0.0', exes: ['tool', 'tool-keygen', 'tool-inspect'] }])
+  })
+})
+
+describe('testsWithoutOverrides', () => {
+  const twoExes = toml(`
+[locate.exes.tool]
+exe_path = "bin/tool"
+primary = true
+
+[locate.exes.tool-keygen]
+exe_path = "bin/tool-keygen"
+`)
+
+  test('the latest test checks every declared executable, not only the primary', () => {
+    expect(testsWithoutOverrides(twoExes, [])).toEqual([{
+      version: 'latest',
+      exes: ['bin/tool', 'bin/tool-keygen'],
+    }])
+  })
+
+  test('a manifest that declares no executables gets a latest test with nothing extra to check', () => {
+    expect(testsWithoutOverrides({}, [])).toEqual([{ version: 'latest', exes: [] }])
+  })
+
+  test('a companion test without its own list checks the declared executables', () => {
+    expect(testsWithoutOverrides(twoExes, [{ version: '1.0.0' }])).toEqual([{
+      version: 'latest',
+      exes: ['bin/tool', 'bin/tool-keygen'],
+    }, { version: '1.0.0', exes: ['bin/tool', 'bin/tool-keygen'] }])
+  })
+
+  test('a companion test that lists executables checks exactly those', () => {
+    expect(testsWithoutOverrides(twoExes, [{ version: '1.0.0', exes: ['bin/tool'] }])).toEqual([{
+      version: 'latest',
+      exes: ['bin/tool', 'bin/tool-keygen'],
+    }, { version: '1.0.0', exes: ['bin/tool'] }])
   })
 })

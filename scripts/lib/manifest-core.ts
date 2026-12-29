@@ -187,7 +187,9 @@ export const parseVersionsOutput = (stdout: string): VersionList => {
   }
 }
 
-export const companionTests = (companion: Raw | undefined): Array<{ version: string; exes?: string[] }> =>
+export type CompanionTest = { version: string; exes?: string[] }
+
+export const companionTests = (companion: Raw | undefined): CompanionTest[] =>
   toObjects(companion?.tests).flatMap(test =>
     typeof test.version === 'string' && test.version !== '' ?
       [{
@@ -208,3 +210,15 @@ export const mergeTests = (
       exes: [...new Set([...(byVersion.get(test.version)?.exes ?? []), ...test.exes])],
     }), new Map<string, SmokeTest>()).values(),
 ]
+
+// The tests for a manifest without overrides: `latest`, plus the versions the
+// companion file asks for. Each checks every executable the manifest declares,
+// unless the companion test lists its own.
+export const testsWithoutOverrides = (raw: Raw, extras: CompanionTest[]): SmokeTest[] => {
+  const derived = expectedExes(raw, [])
+
+  return mergeTests([
+    { version: 'latest', exes: derived },
+    ...extras.map(test => ({ version: test.version, exes: test.exes ?? derived })),
+  ])
+}
